@@ -165,9 +165,9 @@ export class WorldRoom extends DurableObject<Env> {
         role: cleanStr(msg.role, 22, 'Explorer'),
         avatarColor: cleanColor(msg.avatarColor),
         action: cleanAction(msg.action),
-        x: num(msg.x, -85, 85, 0),
+        x: num(msg.x, -130, 130, 0),
         y: num(msg.y, -5, 120, 0),
-        z: num(msg.z, -105, 105, 0),
+        z: num(msg.z, -140, 140, 0),
         rotationY: num(msg.rotationY, -Math.PI * 4, Math.PI * 4, 0),
       };
 
@@ -189,9 +189,9 @@ export class WorldRoom extends DurableObject<Env> {
     if (!current) return;
 
     if (msg.type === 'state') {
-      current.x = num(msg.x, -85, 85, current.x);
+      current.x = num(msg.x, -130, 130, current.x);
       current.y = num(msg.y, -5, 120, current.y);
-      current.z = num(msg.z, -105, 105, current.z);
+      current.z = num(msg.z, -140, 140, current.z);
       current.rotationY = num(msg.rotationY, -Math.PI * 4, Math.PI * 4, current.rotationY);
       if (msg.action) current.action = cleanAction(msg.action);
       if (msg.displayName) current.displayName = cleanStr(msg.displayName, 20, current.displayName);

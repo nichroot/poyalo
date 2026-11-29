@@ -179,5 +179,53 @@ export const WORLD_LANDMARKS: WorldLandmark[] = [
     color: '#06B6D4',
     badge: '1.8X SPEED',
     tags: ['speed', 'boost', 'fast', 'accelerator', 'pad', 'run']
+  },
+  {
+    id: 'karak-shack',
+    name: 'Poyalo Karak Beach Shack',
+    category: 'leisure',
+    district: 'Jumeirah Sunset Boardwalk',
+    emoji: '☕',
+    description: 'Seaside hangout kiosk serving hot saffron Karak chai with beachfront parasols and sunset picnic benches.',
+    coords: { x: 80, y: 0.6, z: 12 },
+    color: '#EF4444',
+    badge: 'HANGOUT SPOT',
+    tags: ['karak', 'tea', 'chai', 'shack', 'beach', 'cafe', 'hangout', 'karim']
+  },
+  {
+    id: 'jumeirah-pier',
+    name: 'Sunset Ocean Boardwalk Pier',
+    category: 'leisure',
+    district: 'Jumeirah Sunset Boardwalk',
+    emoji: '🌅',
+    description: 'Timber boardwalk pier stretching over the sparkling Arabian Gulf horizon with moored sailboats and golden lantern posts.',
+    coords: { x: 102, y: 0.7, z: 14 },
+    color: '#0EA5E9',
+    badge: 'OCEAN PIER',
+    tags: ['pier', 'ocean', 'sea', 'boardwalk', 'sunset', 'beach', 'sail', 'boat']
+  },
+  {
+    id: 'future-skybridge',
+    name: 'Cyber Holo-Arch & Sky Deck',
+    category: 'iconic',
+    district: 'North Skyline Innovation',
+    emoji: '🛸',
+    description: 'Elevated futuristic viewing platform framed by twin tilted sky pillars and a rotating holographic cyan ring.',
+    coords: { x: 0, y: 4.8, z: -106 },
+    color: '#22D3EE',
+    badge: 'SKY DECK',
+    tags: ['cyber', 'future', 'skybridge', 'arch', 'holo', 'deck', 'ramp', 'nova']
+  },
+  {
+    id: 'heritage-amphitheater',
+    name: 'Al Reef Heritage Amphitheater',
+    category: 'heritage',
+    district: 'West Oasis Quarter',
+    emoji: '🕌',
+    description: 'Concentric sandstone courtyard theater with a tranquil sky-blue mirror pool and warm evening lantern colonnades.',
+    coords: { x: -88, y: 0.6, z: 32 },
+    color: '#D97706',
+    badge: 'COURTYARD PLAZA',
+    tags: ['amphitheater', 'heritage', 'courtyard', 'lantern', 'pool', 'theater', 'west']
   }
 ];

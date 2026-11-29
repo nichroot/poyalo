@@ -96,7 +96,7 @@ const VirtualJoystickComponent: React.FC<VirtualJoystickProps> = ({
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
       style={{ touchAction: 'none' }}
-      className={`relative w-32 h-32 rounded-full border-[2.5px] flex items-center justify-center select-none touch-none backdrop-blur-sm shadow-[4px_4px_0px_#111827] transition-colors cursor-grab active:cursor-grabbing ${
+      className={`relative w-28 h-28 sm:w-32 sm:h-32 rounded-full border-[2.5px] flex items-center justify-center select-none touch-none backdrop-blur-sm shadow-[4px_4px_0px_#111827] transition-colors cursor-grab active:cursor-grabbing ${
         touchActive
           ? 'border-[#1B3FFF] bg-white/90'
           : 'border-[#111827] bg-white/70'
@@ -127,9 +127,9 @@ const VirtualJoystickComponent: React.FC<VirtualJoystickProps> = ({
         <div className="absolute h-full w-[1px] bg-[#111827]" />
       </div>
 
-      {/* Movable Thumb Knob */}
+      {/* Movable Thumb Knob (>= 48px mobile ergonomics invariant) */}
       <div
-        className="w-14 h-14 rounded-full border-[2.5px] border-[#111827] bg-[#FF5722] text-white flex items-center justify-center font-black text-lg shadow-[3px_3px_0px_#111827] pointer-events-none"
+        className="w-12 h-12 sm:w-14 sm:h-14 rounded-full border-[2.5px] border-[#111827] bg-[#FF5722] text-white flex items-center justify-center font-black text-base sm:text-lg shadow-[3px_3px_0px_#111827] pointer-events-none"
         style={{
           transform: `translate(${knobPos.x}px, ${knobPos.y}px) scale(${touchActive ? 1.1 : 1})`,
           willChange: 'transform'

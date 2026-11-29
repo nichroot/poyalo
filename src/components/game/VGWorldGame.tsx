@@ -37,6 +37,9 @@ import { MultiplayerChatOverlay } from './MultiplayerChatOverlay';
 
 interface VGWorldGameProps {
   onScoreUpdate?: (score: number, collectedCount: number) => void;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
+  onShowNavigationBars?: () => void;
 }
 
 type TimeOfDay = 'day' | 'sunset' | 'night';
@@ -112,8 +115,16 @@ function playSoundEffect(type: 'pickup' | 'jump' | 'bounce' | 'boost' | 'chest' 
 // ---------------------------------------------------------------------------
 // MAIN COMPONENT
 // ---------------------------------------------------------------------------
-export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
+export const VGWorldGame: React.FC<VGWorldGameProps> = ({
+  onScoreUpdate,
+  isFullscreen = false,
+  onToggleFullscreen,
+  onShowNavigationBars
+}) => {
   const mountRef = useRef<HTMLDivElement>(null);
+  const [isCompactViewport, setIsCompactViewport] = useState<boolean>(
+    () => typeof window !== 'undefined' && window.innerWidth < 640
+  );
 
   // React state — kept minimal to avoid unnecessary re-renders of 3D scene
   const [collectibles, setCollectibles] = useState<CollectibleItem[]>(INITIAL_VG_WORLD_COLLECTIBLES);
@@ -182,12 +193,15 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
 
   // Multiplayer refs synced cleanly for animate() zero-overhead reads
   const npcPlayersRef = useRef<RemotePlayer[]>([
-    { id: 'usr_rohan',  displayName: 'Rohan',   role: 'Tourista',    avatarColor: '#1B3FFF', isNpc: true, x:   4.5, y: 0.0, z:  -4.0, rotationY:  0.5, currentEmote: 'Hello! Enjoying the sights! 👋' },
-    { id: 'usr_fatima', displayName: 'Fatima',  role: 'Spice Guide', avatarColor: '#FF5722', isNpc: true, x:  -6.0, y: 0.0, z:  26.0, rotationY:  1.2, currentEmote: 'The fragrant spices smell amazing! 🧄' },
-    { id: 'usr_alex',   displayName: 'Alex',    role: 'Traveler',    avatarColor: '#10B981', isNpc: true, x:  26.0, y: 3.6, z:   2.0, rotationY: -1.5, currentEmote: 'Crossing the Creek! 🌉' },
-    { id: 'usr_zayn',   displayName: 'Zayn',    role: 'Local',       avatarColor: '#EC4899', isNpc: true, x:  48.0, y: 0.0, z: -34.0, rotationY: -0.8, currentEmote: 'So peaceful by the fountain ⛲' },
-    { id: 'usr_aadhu',  displayName: 'Aadhu',   role: 'Runner',      avatarColor: '#F59E0B', isNpc: true, x: -38.5, y: 0.2, z:  56.5, rotationY:  0.3, scale: 0.72, currentEmote: 'Race you across the bridge, Momo! 🏃' },
-    { id: 'usr_momo',   displayName: 'Momo',    role: 'Local',       avatarColor: '#8B5CF6', isNpc: true, x: -36.2, y: 0.2, z:  54.8, rotationY: -0.7, scale: 1.05, currentEmote: 'Careful near the water, Aadhu! 😄' },
+    { id: 'usr_rohan',  displayName: 'Rohan',   role: 'Tourista',     avatarColor: '#1B3FFF', isNpc: true, x:   4.5, y: 0.0,  z:  -4.0, rotationY:  0.5, currentEmote: 'Hello! Enjoying the sights! 👋' },
+    { id: 'usr_fatima', displayName: 'Fatima',  role: 'Spice Guide',  avatarColor: '#FF5722', isNpc: true, x:  -6.0, y: 0.0,  z:  26.0, rotationY:  1.2, currentEmote: 'The fragrant spices smell amazing! 🧄' },
+    { id: 'usr_alex',   displayName: 'Alex',    role: 'Traveler',     avatarColor: '#10B981', isNpc: true, x:  26.0, y: 3.6,  z:   2.0, rotationY: -1.5, currentEmote: 'Crossing the Creek! 🌉' },
+    { id: 'usr_zayn',   displayName: 'Zayn',    role: 'Local',        avatarColor: '#EC4899', isNpc: true, x:  48.0, y: 0.0,  z: -34.0, rotationY: -0.8, currentEmote: 'So peaceful by the fountain ⛲' },
+    { id: 'usr_aadhu',  displayName: 'Aadhu',   role: 'Runner',       avatarColor: '#F59E0B', isNpc: true, x: -38.5, y: 0.2,  z:  56.5, rotationY:  0.3, scale: 0.72, currentEmote: 'Race you across the bridge, Momo! 🏃' },
+    { id: 'usr_momo',   displayName: 'Momo',    role: 'Local',        avatarColor: '#8B5CF6', isNpc: true, x: -36.2, y: 0.2,  z:  54.8, rotationY: -0.7, scale: 1.05, currentEmote: 'Careful near the water, Aadhu! 😄' },
+    { id: 'usr_karim',  displayName: 'Karim',   role: 'Karak Master', avatarColor: '#EF4444', isNpc: true, x:  82.5, y: 0.0,  z:  10.5, rotationY: -1.1, currentEmote: 'Fresh saffron Karak & sea breeze! ☕' },
+    { id: 'usr_nova',   displayName: 'Nova',    role: 'Sky Pilot',    avatarColor: '#06B6D4', isNpc: true, x:   4.0, y: 0.0,  z: -90.0, rotationY:  0.2, currentEmote: 'Holo-Deck views are unreal from up top! 🛸' },
+    { id: 'usr_layla',  displayName: 'Layla',   role: 'Historian',    avatarColor: '#B45309', isNpc: true, x: -79.5, y: 0.15, z:  34.0, rotationY:  1.4, currentEmote: 'Welcome to Al Reef courtyard! 🧭' },
   ]);
   const livePlayersRef = useRef<RemotePlayer[]>([]);
   const showNpcsRef = useRef<boolean>(true);
@@ -392,7 +406,12 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
     lanternSouk.position.set(-6, 3.5, 28);
     const lanternCamp   = new THREE.PointLight('#EA580C', 0, 22);
     lanternCamp.position.set(-48, 2.0, -53);
-    scene.add(lanternBridge, lanternBurj, lanternSouk, lanternCamp);
+    const lanternEast   = new THREE.PointLight('#FB923C', 0, 32);
+    lanternEast.position.set(86, 5.0, 12);
+    const lanternWest   = new THREE.PointLight('#FBBF24', 0, 34);
+    lanternWest.position.set(-88, 6.0, 32);
+    const lanternGlowMat = new THREE.MeshBasicMaterial({ color: '#FEF3C7' });
+    scene.add(lanternBridge, lanternBurj, lanternSouk, lanternCamp, lanternEast, lanternWest);
 
     // Star field — only visible at night
     const starGeo = new THREE.BufferGeometry();
@@ -414,7 +433,8 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
     const cloudPositions: [number, number, number, number][] = [
       [-65, 42, -50, 1.2], [-25, 48, -70, 1.0], [30, 40, -45, 1.4], [75, 52, -20, 0.9],
       [-50, 45,  10, 1.1], [ 10, 44,  25, 1.3], [60, 48,  40, 1.0], [-35, 42,  60, 1.2],
-      [ 25, 50,  75, 1.1], [-70, 46,  80, 1.3], [-10, 40, -20, 0.9], [ 50, 44, -75, 1.2]
+      [ 25, 50,  75, 1.1], [-70, 46,  80, 1.3], [-10, 40, -20, 0.9], [ 50, 44, -75, 1.2],
+      [-105, 45, -35, 1.3], [100, 48, 25, 1.2], [5, 46, -108, 1.1]
     ];
     cloudPositions.forEach(([cx, cy, cz, scale]) => {
       const cg = new THREE.Group();
@@ -438,36 +458,42 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
     const updateAtmosphere = (mode: TimeOfDay) => {
       if (mode === 'sunset') {
         scene.background = new THREE.Color('#F97316');
-        scene.fog = new THREE.FogExp2('#EA580C', 0.009);
+        scene.fog = new THREE.FogExp2('#EA580C', 0.0078);
         ambientLight.color.set('#FEF08A'); ambientLight.intensity = 0.7;
         sunLight.color.set('#EF4444');     sunLight.intensity = 2.4;
         lanternBridge.intensity = 1.2; lanternBurj.intensity = 0.8;
         lanternSouk.intensity   = 1.0; lanternCamp.intensity = 1.5;
+        lanternEast.intensity   = 1.8; lanternWest.intensity = 1.8;
+        lanternGlowMat.color.set('#FBBF24');
         starMat.opacity = 0;
         cloudMat.color.set('#FDBA74');
         sunOrbMat.color.set('#EF4444');
-        sunOrb.position.set(90, 35, 60);
+        sunOrb.position.set(110, 35, 60);
         cloudsGroup.visible = true; sunOrb.visible = true;
       } else if (mode === 'night') {
         scene.background = new THREE.Color('#0F172A');
-        scene.fog = new THREE.FogExp2('#0F172A', 0.011);
+        scene.fog = new THREE.FogExp2('#0F172A', 0.0095);
         ambientLight.color.set('#312E81'); ambientLight.intensity = 0.45;
         sunLight.color.set('#6366F1');     sunLight.intensity = 0.6;
         lanternBridge.intensity = 2.8; lanternBurj.intensity = 3.5;
         lanternSouk.intensity   = 3.0; lanternCamp.intensity = 3.2;
+        lanternEast.intensity   = 3.2; lanternWest.intensity = 3.2;
+        lanternGlowMat.color.set('#FDE047');
         starMat.opacity = 1;
         cloudsGroup.visible = false; sunOrb.visible = false;
       } else {
         scene.background = new THREE.Color('#87CEEB');
-        scene.fog = new THREE.FogExp2('#87CEEB', 0.007);
+        scene.fog = new THREE.FogExp2('#87CEEB', 0.006);
         ambientLight.color.set('#FFFBEB'); ambientLight.intensity = 0.85;
         sunLight.color.set('#F59E0B');     sunLight.intensity = 2.0;
         lanternBridge.intensity = 0; lanternBurj.intensity = 0;
         lanternSouk.intensity   = 0; lanternCamp.intensity = 0;
+        lanternEast.intensity   = 0; lanternWest.intensity = 0;
+        lanternGlowMat.color.set('#FEF3C7');
         starMat.opacity = 0;
         cloudMat.color.set('#FFFFFF');
         sunOrbMat.color.set('#FDE047');
-        sunOrb.position.set(90, 85, 60);
+        sunOrb.position.set(110, 85, 60);
         cloudsGroup.visible = true; sunOrb.visible = true;
       }
     };
@@ -486,14 +512,14 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
     const sharedGoldMat     = new THREE.MeshLambertMaterial({ color: '#D4AF37' });
     const sharedSilverMat   = new THREE.MeshLambertMaterial({ color: '#E2E8F0' });
 
-    // 6. GROUND — 320×320
-    const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(320, 320), sharedSandMat);
+    // 6. GROUND — 440×440 expanded horizon
+    const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(440, 440), sharedSandMat);
     groundMesh.rotation.x = -Math.PI / 2;
     groundMesh.receiveShadow = true;
     scene.add(groundMesh);
 
     // Grid
-    const gridHelper = new THREE.GridHelper(320, 160, '#9ca3af', '#d1d5db');
+    const gridHelper = new THREE.GridHelper(440, 220, '#9ca3af', '#d1d5db');
     gridHelper.position.y = 0.02;
     (gridHelper.material as THREE.Material).opacity = 0.18;
     (gridHelper.material as THREE.Material).transparent = true;
@@ -544,7 +570,11 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
       // South-Western Transition Dune
       createDune(-66, -18, 15, 20, 4.2, 0.3),
       // Deep Corner Ridge
-      createDune(-72, -88, 20, 20, 6.2, -0.1)
+      createDune(-72, -88, 20, 20, 6.2, -0.1),
+      // Expanded Far Horizon Sand Dunes
+      createDune(-88, -104, 22, 18, 6.2, 0.2),
+      createDune(-102, -8, 16, 20, 4.8, -0.3),
+      createDune(-76, 102, 20, 16, 5.0, 0.25)
     );
 
     // 8. ROAD NETWORK
@@ -558,7 +588,14 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
       createRoad(10, 180, -10, 0), createRoad(110, 10, -15, 20, Math.PI / 2), createRoad(110, 10, -15, -25, Math.PI / 2),
       createRoad(12, 190,  32, 0), createRoad( 90, 10,  32, -45, Math.PI / 2), createRoad( 80, 10, 32, 45, Math.PI / 2),
       // Al Qasba Seaside Boulevard Connection (linking city grid to Al Qasba Canal District)
-      createRoad(44, 8, -31, 48)
+      createRoad(44, 8, -31, 48),
+      // Expanded District Boulevards (North Future, East Jumeirah Beachfront, West Heritage)
+      createRoad(10, 44,   0, -71),
+      createRoad(22,  8,  -2, -55),
+      createRoad(36,  8,  62,   6),
+      createRoad(30,  8, -63,  48),
+      createRoad( 8, 22, -73,  40),
+      createRoad(12,  8, -76,  32)
     );
 
     // Paved Pedestrian Walkway along Al Qasba Avenue
@@ -1105,12 +1142,228 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
     scene.add(createHouse(-18, 8, 11, 6.0, 14), createHouse(-6, -26, 8, 4.8, 9),
                createHouse(-2, 22, 10, 5.2, 11), createHouse(-28, -6, 12, 6.5, 12));
 
+    // 13b. JUMEIRAH SUNSET BEACHFRONT, KARAK SHACK & OCEAN PIER (East Coast)
+    const eastCoastGroup = new THREE.Group();
+    const oceanMat = new THREE.MeshLambertMaterial({ color: '#0284C7', transparent: true, opacity: 0.9 });
+    const oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(128.5, 440), oceanMat);
+    oceanMesh.rotation.x = -Math.PI / 2;
+    oceanMesh.position.set(155.75, 0.06, 0);
+    oceanMesh.receiveShadow = true;
+    eastCoastGroup.add(oceanMesh);
+
+    const beachStrip = new THREE.Mesh(
+      new THREE.PlaneGeometry(15, 130),
+      new THREE.MeshLambertMaterial({ color: '#FDE68A' })
+    );
+    beachStrip.rotation.x = -Math.PI / 2;
+    beachStrip.position.set(84.0, 0.025, 10);
+    beachStrip.receiveShadow = true;
+    eastCoastGroup.add(beachStrip);
+
+    const surfFoam = new THREE.Mesh(
+      new THREE.BoxGeometry(1.5, 0.04, 440),
+      new THREE.MeshBasicMaterial({ color: '#E0F2FE' })
+    );
+    surfFoam.position.set(91.5, 0.055, 0);
+    eastCoastGroup.add(surfFoam);
+
+    // Walkable Sunset Timber Pier (x: 90..113.5, z: 10.5..17.5, deck y: 0.35)
+    const pierDeck = new THREE.Mesh(new THREE.BoxGeometry(23.5, 0.35, 7.0), sharedWoodMat);
+    pierDeck.position.set(101.75, 0.175, 14.0);
+    pierDeck.castShadow = true;
+    pierDeck.receiveShadow = true;
+    eastCoastGroup.add(pierDeck);
+
+    const pilingGeo = new THREE.CylinderGeometry(0.24, 0.28, 1.4, 8);
+    const lanternPostGeo = new THREE.CylinderGeometry(0.1, 0.12, 2.2, 6);
+    const lanternOrbGeo = new THREE.SphereGeometry(0.28, 10, 8);
+    for (let px = 92; px <= 112; px += 5) {
+      for (const pz of [10.8, 17.2]) {
+        const piling = new THREE.Mesh(pilingGeo, sharedWoodMat);
+        piling.position.set(px, 0.0, pz);
+        eastCoastGroup.add(piling);
+        if (px % 10 === 2) {
+          const post = new THREE.Mesh(lanternPostGeo, sharedWoodMat);
+          post.position.set(px, 1.4, pz);
+          const orb = new THREE.Mesh(lanternOrbGeo, lanternGlowMat);
+          orb.position.set(px, 2.55, pz);
+          eastCoastGroup.add(post, orb);
+        }
+      }
+    }
+
+    // Poyalo Karak Beach Shack (x: 78.5, z: 13.5)
+    const shackBody = new THREE.Mesh(
+      new THREE.BoxGeometry(4.6, 3.2, 4.2),
+      new THREE.MeshLambertMaterial({ color: '#FDBA74' })
+    );
+    shackBody.position.set(78.5, 1.6, 13.5);
+    shackBody.castShadow = true;
+    shackBody.receiveShadow = true;
+    const shackRoof = new THREE.Mesh(
+      new THREE.BoxGeometry(5.6, 0.35, 5.0),
+      new THREE.MeshLambertMaterial({ color: '#EF4444' })
+    );
+    shackRoof.position.set(79.0, 3.35, 13.5);
+    shackRoof.castShadow = true;
+    const shackAwning = new THREE.Mesh(
+      new THREE.BoxGeometry(2.0, 0.15, 4.4),
+      new THREE.MeshLambertMaterial({ color: '#FEF3C7' })
+    );
+    shackAwning.position.set(81.5, 2.35, 13.5);
+    shackAwning.rotation.z = -0.25;
+    eastCoastGroup.add(shackBody, shackRoof, shackAwning);
+
+    // Beach Parasols beside Karak Shack
+    const createParasol = (px: number, pz: number, color: string) => {
+      const pg = new THREE.Group();
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.6, 6), sharedWoodMat);
+      pole.position.y = 1.3;
+      const canopy = new THREE.Mesh(
+        new THREE.ConeGeometry(1.7, 0.7, 8),
+        new THREE.MeshLambertMaterial({ color })
+      );
+      canopy.position.y = 2.65;
+      canopy.castShadow = true;
+      const table = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.12, 10), sharedWoodMat);
+      table.position.y = 0.72;
+      pg.add(pole, canopy, table);
+      pg.position.set(px, 0, pz);
+      return pg;
+    };
+    eastCoastGroup.add(createParasol(84.2, 15.0, '#EF4444'), createParasol(85.2, 8.2, '#0EA5E9'));
+
+    // Offshore Animated Sailboats
+    const createSailboat = (sx: number, sz: number, sailColor: string) => {
+      const bg = new THREE.Group();
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.7, 5.4), sharedWoodMat);
+      hull.position.y = 0.3;
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 5.0, 6), sharedSilverMat);
+      mast.position.set(0, 2.8, 0);
+      const sail = new THREE.Mesh(
+        new THREE.ConeGeometry(1.9, 4.2, 3),
+        new THREE.MeshLambertMaterial({ color: sailColor })
+      );
+      sail.position.set(0, 3.0, 0.4);
+      sail.rotation.y = Math.PI / 2;
+      bg.add(hull, mast, sail);
+      bg.position.set(sx, 0.22, sz);
+      return bg;
+    };
+    const sailBoat1 = createSailboat(104, -18, '#FFFFFF');
+    const sailBoat2 = createSailboat(107, 40, '#FEF08A');
+    eastCoastGroup.add(sailBoat1, sailBoat2);
+    scene.add(eastCoastGroup);
+
+    // 13c. NORTH CYBER HOLO-ARCH & SKY DECK (x: 0, z: -92..-112)
+    const futureSkyGroup = new THREE.Group();
+    const cyberWhiteMat = new THREE.MeshLambertMaterial({ color: '#F8FAFC' });
+    const cyberNeonMat = new THREE.MeshBasicMaterial({ color: '#22D3EE' });
+    const cyberDeckMat = new THREE.MeshLambertMaterial({ color: '#1E293B' });
+
+    for (const ax of [-8.0, 8.0]) {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(3.0, 11.5, 3.0), cyberWhiteMat);
+      pillar.position.set(ax, 5.75, -92);
+      pillar.castShadow = true;
+      pillar.receiveShadow = true;
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 10.8, 3.1), cyberNeonMat);
+      strip.position.set(ax + (ax < 0 ? 1.45 : -1.45), 5.75, -92);
+      futureSkyGroup.add(pillar, strip);
+    }
+    const archBeam = new THREE.Mesh(new THREE.BoxGeometry(20.0, 1.2, 2.8), cyberWhiteMat);
+    archBeam.position.set(0, 11.6, -92);
+    archBeam.castShadow = true;
+    const holoRing = new THREE.Mesh(new THREE.TorusGeometry(4.0, 0.24, 10, 32), cyberNeonMat);
+    holoRing.position.set(0, 14.0, -92);
+    futureSkyGroup.add(archBeam, holoRing);
+
+    // Sky Deck (y top = 4.6) + Support Columns + Ramp (z: -92 to -100)
+    const skyDeck = new THREE.Mesh(new THREE.BoxGeometry(15.0, 0.36, 12.0), cyberDeckMat);
+    skyDeck.position.set(0, 4.42, -106.0);
+    skyDeck.castShadow = true;
+    skyDeck.receiveShadow = true;
+    const skyDeckRim = new THREE.Mesh(new THREE.BoxGeometry(15.2, 0.16, 12.2), cyberNeonMat);
+    skyDeckRim.position.set(0, 4.54, -106.0);
+    const deckRail = new THREE.Mesh(
+      new THREE.BoxGeometry(15.0, 0.75, 0.2),
+      new THREE.MeshLambertMaterial({ color: '#38BDF8', transparent: true, opacity: 0.45 })
+    );
+    deckRail.position.set(0, 4.98, -111.8);
+    futureSkyGroup.add(skyDeck, skyDeckRim, deckRail);
+
+    for (const sx of [-5.5, 5.5]) {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(1.8, 4.4, 1.8), cyberWhiteMat);
+      col.position.set(sx, 2.2, -109.5);
+      col.castShadow = true;
+      futureSkyGroup.add(col);
+    }
+    const skyRampLen = Math.hypot(8.0, 4.6);
+    const skyRamp = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.32, skyRampLen), cyberDeckMat);
+    skyRamp.position.set(0, 2.22, -96.0);
+    skyRamp.rotation.x = Math.atan2(4.6, 8.0);
+    skyRamp.castShadow = true;
+    skyRamp.receiveShadow = true;
+    futureSkyGroup.add(skyRamp);
+    scene.add(futureSkyGroup);
+
+    // 13d. AL REEF HERITAGE AMPHITHEATER (West Oasis Quarter, x: -88, z: 32)
+    const amphiGroup = new THREE.Group();
+    const amphiCourt = new THREE.Mesh(new THREE.CylinderGeometry(14.5, 14.8, 0.3, 32), sharedBuildingMat);
+    amphiCourt.position.set(-88, 0.0, 32);
+    amphiCourt.receiveShadow = true;
+    const amphiPoolRing = new THREE.Mesh(
+      new THREE.RingGeometry(2.6, 4.2, 28),
+      new THREE.MeshLambertMaterial({ color: '#38BDF8' })
+    );
+    amphiPoolRing.rotation.x = -Math.PI / 2;
+    amphiPoolRing.position.set(-88, 0.16, 32);
+    const amphiCenterMedallion = new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.55, 0.08, 16), sharedGoldMat);
+    amphiCenterMedallion.position.set(-88, 0.16, 32);
+    amphiGroup.add(amphiCourt, amphiPoolRing, amphiCenterMedallion);
+
+    // Stepped Amphitheater Sandstone Tiers (leaving East archway corridor open)
+    for (let s = 0; s < 14; s++) {
+      const angle = (s / 14) * Math.PI * 2;
+      if (Math.cos(angle) > 0.72) continue; // Keep East entrance flat
+      const tier1 = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.45, 3.2), sharedBuildingMat);
+      tier1.position.set(-88 + Math.cos(angle) * 8.0, 0.225, 32 + Math.sin(angle) * 8.0);
+      tier1.rotation.y = -angle;
+      tier1.castShadow = true;
+      tier1.receiveShadow = true;
+      const tier2 = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.9, 3.6), sharedBuildingMat);
+      tier2.position.set(-88 + Math.cos(angle) * 11.2, 0.45, 32 + Math.sin(angle) * 11.2);
+      tier2.rotation.y = -angle;
+      tier2.castShadow = true;
+      tier2.receiveShadow = true;
+      amphiGroup.add(tier1, tier2);
+    }
+
+    // 6 Colonnade Lantern Pillars around r = 13.5
+    const amphiColAngles = [0.65, 1.45, 2.35, -2.35, -1.45, -0.65];
+    const amphiColCoords: { cx: number; cz: number }[] = [];
+    amphiColAngles.forEach(ang => {
+      const cx = -88 + Math.cos(ang) * 13.5;
+      const cz = 32 + Math.sin(ang) * 13.5;
+      amphiColCoords.push({ cx, cz });
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 4.8, 8), sharedBuildingMat);
+      col.position.set(cx, 2.4, cz);
+      col.castShadow = true;
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.7, 0.4, 8), sharedGoldMat);
+      cap.position.set(cx, 4.95, cz);
+      const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 8), lanternGlowMat);
+      lantern.position.set(cx, 5.4, cz);
+      amphiGroup.add(col, cap, lantern);
+    });
+    scene.add(amphiGroup);
+
     // 14. SPEED BOOST PADS (cyan)
     const boostPadDefs = [
       { id: 'bp0', x: -10, z:   0 },
       { id: 'bp1', x:  26, z:   0 },
       { id: 'bp2', x:  32, z: -30 },
       { id: 'bp3', x:  32, z:  35 },
+      { id: 'bp4', x:   0, z: -72 },
+      { id: 'bp5', x:  64, z:   6 },
     ];
     const boostPadMat = new THREE.MeshLambertMaterial({ color: '#06B6D4', emissive: '#0891B2', emissiveIntensity: 0.8 });
     boostPadDefs.forEach(pad => {
@@ -1120,9 +1373,11 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
 
     // 15. TRAMPOLINE BOUNCE PADS (amber)
     const bouncePadDefs = [
-      { x: -8, z:  12 },
-      { x: 32, z: -15 },
-      { x: 50, z: -20 },
+      { x: -8,  z:  12 },
+      { x: 32,  z: -15 },
+      { x: 50,  z: -20 },
+      { x:  0,  z: -86 },
+      { x: -74, z:  32 },
     ];
     const bouncePadMat = new THREE.MeshLambertMaterial({ color: '#F59E0B', emissive: '#D97706', emissiveIntensity: 0.7 });
     bouncePadDefs.forEach(pad => {
@@ -1132,9 +1387,10 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
 
     // 16. SECRET MYSTERY CHESTS
     const chestDefs = [
-      { id: 'chest-rooftop', x: -16, y: 5.8, z: -16, opened: false },
-      { id: 'chest-burj',    x:  34, y: 0.3, z: -62, opened: false },
-      { id: 'chest-oasis',   x:  53, y: 0.3, z: -38, opened: false },
+      { id: 'chest-rooftop', x: -16,  y: 5.8, z:  -16,   opened: false },
+      { id: 'chest-burj',    x:  34,  y: 0.3, z:  -62,   opened: false },
+      { id: 'chest-oasis',   x:  53,  y: 0.3, z:  -38,   opened: false },
+      { id: 'chest-skydeck', x:  4.5, y: 4.6, z: -108.5, opened: false },
     ];
     const chestMeshes: { [id: string]: { group: THREE.Group; lid: THREE.Mesh } } = {};
     chestDefs.forEach(ch => {
@@ -1167,7 +1423,11 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
       [45, -15], [45, 10], [38, -35], [38, 30], [48, -45], [54, -42], [-54, -48], [-44, -62],
       // Al Qasba Seaside Boulevard & Promenade Greenery
       [-20, 48], [-32, 48], [-44, 48], [-14, 34], [-15, 24],
-      [-24, 53], [-36, 53], [-46, 53], [-24, 77], [-36, 77], [-46, 77]
+      [-24, 53], [-36, 53], [-46, 53], [-24, 77], [-36, 77], [-46, 77],
+      // Jumeirah Beachfront, North Future Blvd & West Oasis Amphitheater Palms
+      [74, -4], [74, 22], [86, -8], [86, 26], [88, 40],
+      [-8, -76], [8, -76],
+      [-76, 22], [-76, 42], [-96, 20], [-96, 44]
     ];
     palmPositions.forEach(([px, pz]) => scene.add(createPalm(px, pz)));
 
@@ -1324,8 +1584,11 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
       camera.fov = asp < 1.0 ? 66 : 50;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      setIsCompactViewport(window.innerWidth < 640);
     };
     window.addEventListener('resize', onResize);
+    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    if (resizeObserver) resizeObserver.observe(container);
 
     // 22. HEIGHT COLLISION MAP (Static data outside loop to eliminate GC allocations)
     const WORLD_DUNES = [
@@ -1334,6 +1597,9 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
       { cx: -38, cz: -84, rx: 18, rz: 14, h: 4.6 },
       { cx: -66, cz: -18, rx: 15, rz: 20, h: 4.2 },
       { cx: -72, cz: -88, rx: 20, rz: 20, h: 6.2 },
+      { cx: -88, cz: -104, rx: 22, rz: 18, h: 6.2 },
+      { cx: -102, cz: -8, rx: 16, rz: 20, h: 4.8 },
+      { cx: -76, cz: 102, rx: 20, rz: 16, h: 5.0 },
     ];
     const getGroundHeight = (px: number, pz: number): number => {
       // Downtown Spire Promenade Plaza
@@ -1358,6 +1624,27 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
       // Al Qasba Waterfront Promenades (North & South)
       if (px >= -52 && px <= -8 && ((pz >= 50 && pz <= 58.5) || (pz >= 71.5 && pz <= 84))) {
         return 0.2;
+      }
+      // Jumeirah Sunset Timber Ocean Pier (x: 90..113.5, z: 10.5..17.5)
+      if (px >= 90 && px <= 113.5 && pz >= 10.5 && pz <= 17.5) {
+        return 0.35;
+      }
+      // North Cyber Future Sky Deck (x: -7.5..7.5, z: -112..-100) & Climbable Sky Ramp (z: -92..-100)
+      if (px >= -7.5 && px <= 7.5 && pz >= -112 && pz <= -100) {
+        return 4.6;
+      }
+      if (Math.abs(px) <= 1.8 && pz <= -92 && pz >= -100) {
+        const prog = (-92 - pz) / 8.0;
+        return Math.max(0, Math.min(4.6, prog * 4.6));
+      }
+      // Al Reef Heritage Amphitheater Stepped Courtyard (center -88, 32)
+      const amphiR = Math.hypot(px - (-88), pz - 32);
+      if (amphiR <= 14.5) {
+        if (px > -88 && Math.abs(pz - 32) <= 2.6) return 0.15;
+        if (amphiR <= 6.5) return 0.15;
+        if (amphiR <= 9.5) return 0.45;
+        if (amphiR <= 13.0) return 0.9;
+        return 0.15;
       }
       // Wind-Tower Rooftop Observatory deck
       if (px >= -21 && px <= -11 && pz >= -24 && pz <= -12) return 5.65;
@@ -1417,12 +1704,13 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
       { cx: 55,  cz:  50, r: 5.2 }, // Ain Dubai Base & Support Legs
       { cx: -48, cz: -51.8, r: 1.1 }, // Bedouin Desert Camp Campfire Stone Ring
       { cx: 50,  cz: -35, r: 5.0 }, // Miracle Oasis Fountain Basin
+      ...amphiColCoords.map(c => ({ cx: c.cx, cz: c.cz, r: 0.72 })),
     ];
 
-    const SOLID_BOXES = [
+    const SOLID_BOXES: { minX: number; maxX: number; minZ: number; maxZ: number; maxY?: number }[] = [
       // Dubai Frame: West Pillar & East Pillar (open passage in between!)
-      { minX: -33.5, maxX: -30.5, minZ: -36.5, maxZ: -33.5 },
-      { minX: -19.5, maxX: -16.5, minZ: -36.5, maxZ: -33.5 },
+      { minX: -33.5, maxX: -30.5, minZ: -36.5, maxZ: -33.5, maxY: 16.0 },
+      { minX: -19.5, maxX: -16.5, minZ: -36.5, maxZ: -33.5, maxY: 16.0 },
 
       // Al Fahidi 4 Historic Houses
       { minX: -24.0, maxX: -12.0, minZ:   0.5, maxZ:  15.5 }, // House 1 (-18, 8)
@@ -1445,6 +1733,15 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
       // Bedouin Desert Camp Tent Walls (rear & west windbreak — front majlis entrance open!)
       { minX: -51.5, maxX: -44.5, minZ: -59.8, maxZ: -58.8 }, // Rear wall
       { minX: -51.6, maxX: -50.6, minZ: -59.5, maxZ: -54.0 }, // West wall
+
+      // Poyalo Karak Beach Shack (East Beachfront)
+      { minX:  76.2, maxX:  80.8, minZ:  11.4, maxZ:  15.6 },
+
+      // North Cyber Holo-Arch Twin Pillars (center corridor open!) & Sky Deck Under-Columns
+      { minX:  -9.6, maxX:  -6.4, minZ: -93.6, maxZ: -90.4, maxY: 12.0 },
+      { minX:   6.4, maxX:   9.6, minZ: -93.6, maxZ: -90.4, maxY: 12.0 },
+      { minX:  -6.5, maxX:  -4.5, minZ: -110.5, maxZ: -108.5, maxY: 4.3 },
+      { minX:   4.5, maxX:   6.5, minZ: -110.5, maxZ: -108.5, maxY: 4.3 },
     ];
 
     const animate = () => {
@@ -1508,9 +1805,9 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
       }
       playerGroup.position.addScaledVector(velocity, delta);
 
-      // Map boundaries
-      playerGroup.position.x = Math.max(-70, Math.min(75, playerGroup.position.x));
-      playerGroup.position.z = Math.max(-95, Math.min(95, playerGroup.position.z));
+      // Map boundaries (expanded 230×250m playable desert, skybridge & coastal horizon)
+      playerGroup.position.x = Math.max(-115, Math.min(115, playerGroup.position.x));
+      playerGroup.position.z = Math.max(-125, Math.min(125, playerGroup.position.z));
 
       // Water boundaries:
       // 1. Khor Dubai canal waterway (z: -35.5 to 40.5)
@@ -1540,6 +1837,21 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
         }
       }
 
+      // 3. Jumeirah East Ocean & Walkable Sunset Pier (shoreline x > 91.0; pier x: 90..113.2, z: 10.8..17.2)
+      const onSunsetPierX = playerGroup.position.x >= 90.0 && playerGroup.position.x <= 113.2;
+      const onSunsetPierZ = playerGroup.position.z >= 10.8 && playerGroup.position.z <= 17.2;
+      if (playerGroup.position.x > 91.0) {
+        if (onSunsetPierX && onSunsetPierZ) {
+          // Walkable pier deck
+        } else if (playerGroup.position.x > 92.2 && onSunsetPierX) {
+          playerGroup.position.z = playerGroup.position.z < 14.0 ? 10.9 : 17.1;
+          velocity.z = 0;
+        } else {
+          playerGroup.position.x = 90.8;
+          velocity.x = 0;
+        }
+      }
+
       // SOLID OBSTACLES COLLISION RESOLVER (2-iteration solver guarantees zero building phasing)
       const pRadius = 0.6;
       for (let iter = 0; iter < 2; iter++) {
@@ -1565,36 +1877,35 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
           }
         }
 
-        // Box Colliders (Dubai Frame pillars, 4 Al Fahidi houses, Souk stalls, Observatory base)
-        if (playerY < 4.5) {
-          for (let i = 0; i < SOLID_BOXES.length; i++) {
-            const b = SOLID_BOXES[i];
-            const px = playerGroup.position.x;
-            const pz = playerGroup.position.z;
-            if (
-              px > b.minX - pRadius &&
-              px < b.maxX + pRadius &&
-              pz > b.minZ - pRadius &&
-              pz < b.maxZ + pRadius
-            ) {
-              const dLeft   = px - (b.minX - pRadius);
-              const dRight  = (b.maxX + pRadius) - px;
-              const dTop    = pz - (b.minZ - pRadius);
-              const dBottom = (b.maxZ + pRadius) - pz;
-              const minPen = Math.min(dLeft, dRight, dTop, dBottom);
-              if (minPen === dLeft) {
-                playerGroup.position.x = b.minX - pRadius;
-                if (velocity.x > 0) velocity.x = 0;
-              } else if (minPen === dRight) {
-                playerGroup.position.x = b.maxX + pRadius;
-                if (velocity.x < 0) velocity.x = 0;
-              } else if (minPen === dTop) {
-                playerGroup.position.z = b.minZ - pRadius;
-                if (velocity.z > 0) velocity.z = 0;
-              } else {
-                playerGroup.position.z = b.maxZ + pRadius;
-                if (velocity.z < 0) velocity.z = 0;
-              }
+        // Box Colliders (Dubai Frame & Holo-Arch pillars, Al Fahidi houses, Souk, Karak Shack, Sky Deck)
+        for (let i = 0; i < SOLID_BOXES.length; i++) {
+          const b = SOLID_BOXES[i];
+          if (playerY >= (b.maxY ?? 4.5)) continue;
+          const px = playerGroup.position.x;
+          const pz = playerGroup.position.z;
+          if (
+            px > b.minX - pRadius &&
+            px < b.maxX + pRadius &&
+            pz > b.minZ - pRadius &&
+            pz < b.maxZ + pRadius
+          ) {
+            const dLeft   = px - (b.minX - pRadius);
+            const dRight  = (b.maxX + pRadius) - px;
+            const dTop    = pz - (b.minZ - pRadius);
+            const dBottom = (b.maxZ + pRadius) - pz;
+            const minPen = Math.min(dLeft, dRight, dTop, dBottom);
+            if (minPen === dLeft) {
+              playerGroup.position.x = b.minX - pRadius;
+              if (velocity.x > 0) velocity.x = 0;
+            } else if (minPen === dRight) {
+              playerGroup.position.x = b.maxX + pRadius;
+              if (velocity.x < 0) velocity.x = 0;
+            } else if (minPen === dTop) {
+              playerGroup.position.z = b.minZ - pRadius;
+              if (velocity.z > 0) velocity.z = 0;
+            } else {
+              playerGroup.position.z = b.maxZ + pRadius;
+              if (velocity.z < 0) velocity.z = 0;
             }
           }
         }
@@ -1725,16 +2036,21 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
       if (cloudsGroup.visible) {
         cloudsGroup.children.forEach(c => {
           c.position.x += 1.2 * delta;
-          if (c.position.x > 150) c.position.x = -150;
+          if (c.position.x > 180) c.position.x = -180;
         });
       }
 
       // WORLD ANIMATIONS
       wheelGroup.rotation.z += 0.22 * delta;
+      holoRing.rotation.y += 1.4 * delta;
+      holoRing.rotation.x = Math.sin(time * 0.9) * 0.25;
       (bkBeacon.material as THREE.MeshBasicMaterial).color.set(Math.sin(time * 5) > 0 ? '#EF4444' : '#1E1B4B');
       creekMat.opacity = 0.86 + Math.sin(time * 2) * 0.05;
+      oceanMat.opacity = 0.87 + Math.sin(time * 1.6) * 0.04;
       abra1.position.y = Math.sin(time * 2) * 0.08;     abra1.rotation.z = Math.sin(time * 1.5) * 0.04;
       abra2.position.y = Math.sin(time * 2 + 1) * 0.08; abra2.rotation.z = Math.sin(time * 1.5 + 1) * 0.04;
+      sailBoat1.position.y = 0.22 + Math.sin(time * 1.7) * 0.1; sailBoat1.rotation.z = Math.sin(time * 1.3) * 0.05;
+      sailBoat2.position.y = 0.22 + Math.sin(time * 1.5 + 1.2) * 0.1; sailBoat2.rotation.z = Math.sin(time * 1.2 + 0.8) * 0.05;
       flameMesh.position.y = 0.58 + Math.sin(time * 12) * 0.06; // campfire flicker grounded on coals
 
       // Star twinkling at night
@@ -1806,7 +2122,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
         const ch = chestDefs[i];
         if (!ch.opened) {
           const d = Math.hypot(playerGroup.position.x - ch.x, playerGroup.position.z - ch.z);
-          if (d <= 2.2) {
+          if (d <= 2.2 && Math.abs(playerY - ch.y) < 2.2) {
             ch.opened = true;
             const entry = chestMeshes[ch.id];
             if (entry) entry.lid.rotation.x = -Math.PI / 3;
@@ -2011,6 +2327,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
       window.removeEventListener('keydown',  onKeyDown);
       window.removeEventListener('keyup',    onKeyUp);
       window.removeEventListener('resize',   onResize);
+      if (resizeObserver) resizeObserver.disconnect();
       remoteAvatars.clear();
       disposeObjectTree(scene);
       starGeo.dispose(); starMat.dispose();
@@ -2028,9 +2345,15 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
   const totalPearls     = useMemo(() => collectibles.filter(c => c.type === 'pearl').length, [collectibles]);
 
   return (
-    <div className={`relative w-full h-[calc(100vh-140px)] min-h-[480px] overflow-hidden rounded-2xl border-[2.5px] border-[#111827] shadow-[4px_4px_0px_#111827] transition-colors duration-500 ${
-      timeOfDay === 'night' ? 'bg-[#0F172A]' : timeOfDay === 'sunset' ? 'bg-[#F97316]' : 'bg-[#87CEEB]'
-    }`}>
+    <div
+      className={`relative w-full flex-1 h-full min-h-0 overflow-hidden transition-colors duration-500 ${
+        isFullscreen
+          ? 'rounded-none border-0 shadow-none'
+          : 'rounded-2xl border-[2.5px] border-[#111827] shadow-[4px_4px_0px_#111827]'
+      } ${
+        timeOfDay === 'night' ? 'bg-[#0F172A]' : timeOfDay === 'sunset' ? 'bg-[#F97316]' : 'bg-[#87CEEB]'
+      }`}
+    >
 
       {/* 3D WebGL Canvas */}
       <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
@@ -2058,6 +2381,9 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
         livePlayers={livePlayers}
         connectionMode={connectionMode}
         onOpenRoleplayDrawer={() => setShowRoleplayDrawer(true)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={onToggleFullscreen}
+        onShowNavigationBars={onShowNavigationBars}
       />
 
       {/* Live Roleplay Chat & Poses */}
@@ -2070,14 +2396,14 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
 
       {/* Player speech bubble emote */}
       {playerEmote && playerEmote.expires > Date.now() && (
-        <div className="absolute top-28 left-1/2 -translate-x-1/2 z-30 px-4 py-2 bg-white border-2 border-[#111827] rounded-2xl shadow-[4px_4px_0px_#111827] font-comic text-xl text-[#111827] animate-bounce pointer-events-none">
+        <div className="absolute top-24 sm:top-28 left-1/2 -translate-x-1/2 z-30 px-4 py-2 bg-white border-2 border-[#111827] rounded-2xl shadow-[4px_4px_0px_#111827] font-comic text-xl text-[#111827] animate-bounce pointer-events-none">
           {playerEmote.text}
         </div>
       )}
 
       {/* Nearby player name tag & comic speech bubble */}
       {nearbyPlayerName && (
-        <div className="absolute bottom-36 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1 pointer-events-none">
+        <div className="absolute bottom-24 sm:bottom-36 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1 pointer-events-none">
           {nearbyPlayerEmote && (
             <div className="px-3 py-1.5 bg-white border-2 border-[#111827] rounded-xl shadow-[3px_3px_0px_#111827] font-comic text-xs sm:text-sm text-[#111827] animate-bounce max-w-[280px] text-center">
               "{nearbyPlayerEmote}"
@@ -2090,8 +2416,8 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
       )}
 
       {/* Virtual Joystick — bottom-left, inside joystick exclusion zone for camera */}
-      <div className="absolute bottom-6 left-4 z-30 pointer-events-auto">
-        <VirtualJoystick onMove={handleJoystickMove} maxRadius={56} />
+      <div className="absolute bottom-4 left-3 sm:bottom-6 sm:left-4 z-30 pointer-events-auto">
+        <VirtualJoystick onMove={handleJoystickMove} maxRadius={isCompactViewport ? 44 : 56} />
       </div>
 
       {/* Place Search Modal */}

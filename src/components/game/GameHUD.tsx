@@ -9,7 +9,10 @@ import {
   Search,
   Compass,
   Smile,
-  Users
+  Users,
+  Maximize2,
+  Minimize2,
+  Menu
 } from 'lucide-react';
 import {
   CollectibleItem,
@@ -41,6 +44,9 @@ interface GameHUDProps {
   livePlayers?: RemotePlayer[];
   connectionMode?: MultiplayerConnectionMode;
   onOpenRoleplayDrawer?: () => void;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
+  onShowNavigationBars?: () => void;
 }
 
 const GameHUDComponent: React.FC<GameHUDProps> = ({
@@ -64,7 +70,10 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
   playerCoords = { x: 0, z: 0 },
   livePlayers = [],
   connectionMode = 'local-tabs',
-  onOpenRoleplayDrawer
+  onOpenRoleplayDrawer,
+  isFullscreen = false,
+  onToggleFullscreen,
+  onShowNavigationBars
 }) => {
   const [showEmotePicker, setShowEmotePicker] = useState(false);
 
@@ -86,39 +95,51 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
   ];
 
   // Radar mini-map coordinates projection:
-  // Map bounds: x in [-70, 75] (range 145), z in [-95, 95] (range 190)
-  const getRadarX = (x: number) => Math.max(6, Math.min(94, ((x - (-70)) / 145) * 100));
-  const getRadarY = (z: number) => Math.max(6, Math.min(94, ((z - (-95)) / 190) * 100));
+  // Expanded map bounds: x in [-115, 115] (range 230), z in [-125, 125] (range 250)
+  const getRadarX = (x: number) => Math.max(5, Math.min(95, ((x - (-115)) / 230) * 100));
+  const getRadarY = (z: number) => Math.max(5, Math.min(95, ((z - (-125)) / 250) * 100));
 
   const playerRadarX = getRadarX(playerCoords.x);
   const playerRadarY = getRadarY(playerCoords.z);
 
   return (
     <>
-      {/* Top Left: Clean Consolidated Status Bar (Zero Clutter on Mobile) */}
-      <div className="absolute top-2 left-2 sm:top-3 sm:left-3 z-30 flex items-center space-x-1 sm:space-x-1.5 pointer-events-auto">
-        <div className="bg-white border-2 border-[#111827] px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl shadow-[2.5px_2.5px_0px_#111827] flex items-center space-x-1.5 sm:space-x-2">
+      {/* Top Left: Clean Consolidated Status Bar (Zero Clutter on 375px Mobile) */}
+      <div className="absolute top-2 left-2 sm:top-3 sm:left-3 z-30 flex items-center gap-1 sm:gap-1.5 pointer-events-auto">
+        {isFullscreen && onShowNavigationBars && (
+          <button
+            type="button"
+            onClick={onShowNavigationBars}
+            title="Show App Navigation Bars"
+            aria-label="Show App Navigation Bars"
+            className="w-7 h-7 sm:w-8 sm:h-8 bg-[#FBBF24] hover:bg-amber-300 text-[#111827] border-2 border-[#111827] rounded-xl shadow-[2px_2px_0px_#111827] flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5 transition-transform flex-shrink-0"
+          >
+            <Menu className="w-3.5 h-3.5 stroke-[2.5]" />
+          </button>
+        )}
+
+        <div className="bg-white border-2 border-[#111827] px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-xl shadow-[2.5px_2.5px_0px_#111827] flex items-center space-x-1 sm:space-x-2">
           {/* Score */}
-          <div className="flex items-center space-x-1" title="Adventure Points">
-            <span className="text-xs">🪙</span>
-            <span className="font-mono font-black text-xs text-[#111827]">{score}</span>
+          <div className="flex items-center space-x-0.5 sm:space-x-1" title="Adventure Points">
+            <span className="text-[11px] sm:text-xs">🪙</span>
+            <span className="font-mono font-black text-[10px] sm:text-xs text-[#111827]">{score}</span>
           </div>
 
-          <div className="w-[1.5px] h-3 bg-gray-300" />
+          <div className="w-[1px] sm:w-[1.5px] h-3 bg-gray-300" />
 
           {/* Pearls */}
-          <div className="flex items-center space-x-1" title="Pearls Collected">
-            <span className="text-xs">🦪</span>
-            <span className="font-mono font-black text-xs text-[#1B3FFF]">
+          <div className="flex items-center space-x-0.5 sm:space-x-1" title="Pearls Collected">
+            <span className="text-[11px] sm:text-xs">🦪</span>
+            <span className="font-mono font-black text-[10px] sm:text-xs text-[#1B3FFF]">
               {pearlsCollected}/{totalPearls}
             </span>
           </div>
 
           {/* Discovered Landmarks */}
-          <div className="w-[1.5px] h-3 bg-gray-300" />
-          <div className="flex items-center space-x-1" title="Landmarks Discovered">
-            <span className="text-xs">📍</span>
-            <span className="font-mono font-black text-xs text-[#10B981]">
+          <div className="w-[1px] sm:w-[1.5px] h-3 bg-gray-300" />
+          <div className="flex items-center space-x-0.5 sm:space-x-1" title="Landmarks Discovered">
+            <span className="text-[11px] sm:text-xs">📍</span>
+            <span className="font-mono font-black text-[10px] sm:text-xs text-[#10B981]">
               {discoveredLandmarksCount}/{WORLD_LANDMARKS.filter(l => l.category !== 'interactive').length}
             </span>
           </div>
@@ -220,6 +241,23 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
             )}
           </button>
         )}
+
+        {/* Immersive Fullscreen / Hide-Bars Toggle */}
+        {onToggleFullscreen && (
+          <button
+            type="button"
+            onClick={onToggleFullscreen}
+            title={isFullscreen ? 'Exit Fullscreen (Show App Bars)' : 'Fullscreen Immersive Mode'}
+            aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+            className="w-7 h-7 sm:w-8 sm:h-8 bg-white hover:bg-blue-50 text-[#111827] border-2 border-[#111827] rounded-xl shadow-[2px_2px_0px_#111827] flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5 transition-transform"
+          >
+            {isFullscreen ? (
+              <Minimize2 className="w-3.5 h-3.5 text-[#1B3FFF]" />
+            ) : (
+              <Maximize2 className="w-3.5 h-3.5 text-[#1B3FFF]" />
+            )}
+          </button>
+        )}
       </div>
 
       {/* Top Right: Compact Radar Mini-Map (Stacked cleanly below top buttons) */}
@@ -273,6 +311,17 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
             left: `${getRadarX(7.5)}%`,
             width: `${getRadarX(44.5) - getRadarX(7.5)}%`,
             top: `${getRadarY(0)}%`
+          }}
+        />
+
+        {/* Jumeirah East Gulf Coast Ocean strip */}
+        <div
+          className="absolute bg-[#0284C7]/45 border-l border-[#0284C7]/70 pointer-events-none"
+          style={{
+            left: `${getRadarX(92)}%`,
+            right: '0%',
+            top: '0%',
+            bottom: '0%'
           }}
         />
 
@@ -414,14 +463,14 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
             onSprint();
           }}
           title="Turbo Dash / Sprint (Shift)"
-          className={`absolute bottom-24 right-4 sm:right-5 z-30 w-11 h-11 sm:w-12 sm:h-12 rounded-full border-[2.5px] border-[#111827] shadow-[2.5px_2.5px_0px_#111827] flex flex-col items-center justify-center font-display font-black text-[9px] uppercase transition-all pointer-events-auto select-none touch-none active:scale-95 ${
+          className={`absolute bottom-20 right-3 sm:bottom-24 sm:right-5 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-full border-[2.5px] border-[#111827] shadow-[2.5px_2.5px_0px_#111827] flex flex-col items-center justify-center font-display font-black text-[9px] uppercase transition-all pointer-events-auto select-none touch-none active:scale-95 ${
             speedBoostActive 
               ? 'bg-[#06B6D4] text-white animate-pulse' 
               : 'bg-white hover:bg-cyan-50 text-[#111827]'
           }`}
         >
           <Zap className="w-3.5 h-3.5 fill-current" />
-          <span className="text-[7.5px] -mt-0.5 font-mono font-black">DASH</span>
+          <span className="text-[7px] sm:text-[7.5px] -mt-0.5 font-mono font-black">DASH</span>
         </button>
       )}
 
@@ -435,7 +484,7 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
             onJump();
           }}
           title="Jump / Leap (Spacebar)"
-          className="absolute bottom-6 right-4 sm:right-5 z-30 w-14 h-14 sm:w-16 sm:h-16 bg-[#FBBF24] hover:bg-amber-300 active:bg-amber-400 active:scale-95 text-[#111827] rounded-full border-[2.5px] border-[#111827] shadow-[3.5px_3.5px_0px_#111827] flex flex-col items-center justify-center font-display font-black text-xs uppercase transition-transform pointer-events-auto select-none touch-none"
+          className="absolute bottom-4 right-3 sm:bottom-6 sm:right-5 z-30 w-14 h-14 sm:w-16 sm:h-16 bg-[#FBBF24] hover:bg-amber-300 active:bg-amber-400 active:scale-95 text-[#111827] rounded-full border-[2.5px] border-[#111827] shadow-[3.5px_3.5px_0px_#111827] flex flex-col items-center justify-center font-display font-black text-xs uppercase transition-transform pointer-events-auto select-none touch-none"
         >
           <ArrowUp className="w-5 h-5 sm:w-6 sm:h-6 stroke-[3]" />
           <span className="text-[8px] sm:text-[9px] -mt-0.5 tracking-tight font-black">JUMP</span>

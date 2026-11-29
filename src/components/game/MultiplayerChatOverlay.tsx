@@ -122,7 +122,7 @@ export const MultiplayerChatOverlay: React.FC<MultiplayerChatOverlayProps> = ({
       )}
 
       {/* Bottom Center Roleplay Controls (Fits cleanly in 375px center gap between Joystick & Jump) */}
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5 pointer-events-auto">
+      <div className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5 pointer-events-auto">
         {chatLogOpen && !poseMenuOpen && (
           <div className="w-[175px] sm:w-64 bg-[#FDFBF7]/95 border-2 border-[#111827] rounded-xl shadow-[3px_3px_0px_#111827] p-2 flex flex-col gap-1">
             <div className="flex items-center justify-between border-b border-[#111827]/20 pb-0.5">
@@ -210,7 +210,7 @@ export const MultiplayerChatOverlay: React.FC<MultiplayerChatOverlayProps> = ({
           </div>
         )}
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1 sm:gap-1.5">
           <button
             type="button"
             onClick={() => {
@@ -218,7 +218,7 @@ export const MultiplayerChatOverlay: React.FC<MultiplayerChatOverlayProps> = ({
               setPoseMenuOpen(false);
             }}
             title="World Roleplay Chat"
-            className={`h-11 px-3 rounded-full border-[2.5px] border-[#111827] shadow-[2.5px_2.5px_0px_#111827] flex items-center gap-1 font-display font-black text-[11px] uppercase active:scale-95 transition-transform ${
+            className={`h-10 sm:h-11 px-2.5 sm:px-3 rounded-full border-[2.5px] border-[#111827] shadow-[2.5px_2.5px_0px_#111827] flex items-center gap-1 font-display font-black text-[10px] sm:text-[11px] uppercase active:scale-95 transition-transform ${
               composerOpen ? 'bg-[#1B3FFF] text-white' : 'bg-white hover:bg-blue-50 text-[#111827]'
             }`}
           >
@@ -234,7 +234,7 @@ export const MultiplayerChatOverlay: React.FC<MultiplayerChatOverlayProps> = ({
             }}
             onDoubleClick={() => setChatLogOpen((o) => !o)}
             title="Roleplay Poses (Wave, Sit, Dance)"
-            className={`w-11 h-11 rounded-full border-[2.5px] border-[#111827] shadow-[2.5px_2.5px_0px_#111827] flex items-center justify-center text-base active:scale-95 transition-transform ${
+            className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full border-[2.5px] border-[#111827] shadow-[2.5px_2.5px_0px_#111827] flex items-center justify-center text-base active:scale-95 transition-transform ${
               currentAction !== 'idle' || poseMenuOpen
                 ? 'bg-[#FF5722] text-white'
                 : 'bg-white hover:bg-amber-50 text-[#111827]'

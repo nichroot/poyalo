@@ -169,5 +169,70 @@ export const INITIAL_VG_WORLD_COLLECTIBLES: CollectibleItem[] = [
     color: '#D97706',
     culturalFact: 'In Bedouin desert culture, offering cardamom-infused Gahwa and fresh dates to desert travelers is an ancient sacred tradition of honor and hospitality.',
     collected: false
+  },
+  {
+    id: 'c-karak-cup',
+    type: 'dallah',
+    name: 'Saffron Karak Cup',
+    points: 120,
+    x: 84.5,
+    y: 0.6,
+    z: 10.5,
+    emoji: '🫖',
+    color: '#EF4444',
+    culturalFact: 'Slow-simmered with evaporated milk, crushed cardamom pods, and saffron, Karak Chai became the beloved midnight fuel across the Gulf coast.',
+    collected: false
+  },
+  {
+    id: 'c-ocean-pearl',
+    type: 'pearl',
+    name: 'Sunset Pier Deepwater Pearl',
+    points: 200,
+    x: 110.0,
+    y: 0.9,
+    z: 14.0,
+    emoji: '🌊',
+    color: '#38BDF8',
+    culturalFact: 'Before sunset, wooden pearl-diving sambuks used to anchor off the coastline for the traditional post-monsoon return celebration called Al Qaffal.',
+    collected: false
+  },
+  {
+    id: 'c-sky-pearl',
+    type: 'pearl',
+    name: 'Holo-Deck Sky Pearl',
+    points: 225,
+    x: 0.0,
+    y: 5.0,
+    z: -108.0,
+    emoji: '🛸',
+    color: '#22D3EE',
+    culturalFact: 'Urban wind corridors between tall skyline towers naturally accelerate breezes across high observation terraces overlooking the Gulf.',
+    collected: false
+  },
+  {
+    id: 'c-compass-west',
+    type: 'coin',
+    name: 'Mariner Celestial Astrolabe',
+    points: 150,
+    x: -88.0,
+    y: 0.8,
+    z: 32.0,
+    emoji: '🧭',
+    color: '#F59E0B',
+    culturalFact: 'Arabian navigator Ahmad ibn Majid authored celestial kamal navigation manuals used to chart monsoon voyages across the Indian Ocean and Gulf.',
+    collected: false
+  },
+  {
+    id: 'c-qasba-lantern',
+    type: 'lantern',
+    name: 'Al Qasba Moorish Glow Lantern',
+    points: 100,
+    x: -30.0,
+    y: 0.6,
+    z: 75.5,
+    emoji: '🏮',
+    color: '#06B6D4',
+    culturalFact: 'Waterfront promenades inspired by classical courtyard architecture use breezy shaded colonnades to stay cool during lively evening markets.',
+    collected: false
   }
 ];

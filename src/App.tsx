@@ -64,6 +64,14 @@ export const App: React.FC = () => {
   const [isOffline, setIsOffline] = useState<boolean>(!navigator.onLine);
   const [currentCity, setCurrentCity] = useState<string>('');
   const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState<boolean>(false);
+  const [isGameFullscreen, setIsGameFullscreen] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const hasGameHash = hashToTab(window.location.hash) === 'game';
+      const hasRoom = Boolean(new URLSearchParams(window.location.search).get('room'));
+      return (hasGameHash || hasRoom) && window.innerWidth < 768;
+    }
+    return false;
+  });
 
   // PWA install prompt & first-time onboarding modal
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<any | null>(null);
@@ -104,7 +112,31 @@ export const App: React.FC = () => {
         window.history.pushState(null, '', targetHash);
       }
       document.title = tabTitles[newTab];
+      if (newTab === 'game') {
+        setIsGameFullscreen(window.innerWidth < 768);
+      } else {
+        setIsGameFullscreen(false);
+        if (document.fullscreenElement) {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      }
     }
+  }, []);
+
+  const handleToggleGameFullscreen = React.useCallback(() => {
+    setIsGameFullscreen((prev) => {
+      const next = !prev;
+      try {
+        if (next) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else if (document.fullscreenElement) {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      } catch {
+        // Fallback smoothly to CSS edge-to-edge fullscreen on iOS Safari
+      }
+      return next;
+    });
   }, []);
 
   useEffect(() => {
@@ -113,6 +145,7 @@ export const App: React.FC = () => {
       if (parsed) {
         setActiveTab(parsed);
         document.title = tabTitles[parsed];
+        if (parsed !== 'game') setIsGameFullscreen(false);
       }
     };
     window.addEventListener('hashchange', handleHashChange);
@@ -141,19 +174,34 @@ export const App: React.FC = () => {
     } catch {}
   };
 
+  const hideChrome = activeTab === 'game' && isGameFullscreen;
+
   return (
-    <div className="min-h-screen bg-[#FDFBF7] text-[#111827] flex flex-col font-display">
-      
-      {/* Neo-Brutalist Top Header */}
-      <Header
-        isOffline={isOffline}
-        onOpenInstallGuide={() => setShowWelcome(true)}
-        onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
-        activeCity={currentCity}
-      />
+    <div
+      className={`bg-[#FDFBF7] text-[#111827] flex flex-col font-display ${
+        activeTab === 'game' ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'
+      }`}
+    >
+      {/* Neo-Brutalist Top Header (hidden in Game Fullscreen / Mobile Immersive mode) */}
+      {!hideChrome && (
+        <Header
+          isOffline={isOffline}
+          onOpenInstallGuide={() => setShowWelcome(true)}
+          onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
+          activeCity={currentCity}
+        />
+      )}
 
       {/* Main Viewport Container */}
-      <main className="flex-1 max-w-5xl w-full mx-auto p-3 sm:p-5">
+      <main
+        className={
+          activeTab === 'game'
+            ? hideChrome
+              ? 'flex-1 min-h-0 w-full h-full p-0 flex flex-col'
+              : 'flex-1 min-h-0 max-w-5xl w-full mx-auto p-1.5 sm:p-4 pb-[74px] sm:pb-[84px] flex flex-col'
+            : 'flex-1 max-w-5xl w-full mx-auto p-3 sm:p-5'
+        }
+      >
         {activeTab === 'planner' && (
           <ItineraryPlanner 
             activeCity={currentCity}
@@ -177,7 +225,14 @@ export const App: React.FC = () => {
             onSelectCity={setCurrentCity}
           />
         )}
-        {activeTab === 'game' && <VGWorldGame onScoreUpdate={handleScoreUpdate} />}
+        {activeTab === 'game' && (
+          <VGWorldGame
+            onScoreUpdate={handleScoreUpdate}
+            isFullscreen={isGameFullscreen}
+            onToggleFullscreen={handleToggleGameFullscreen}
+            onShowNavigationBars={() => setIsGameFullscreen(false)}
+          />
+        )}
         {activeTab === 'entry' && (
           <EntryCheckView 
             onNavigateToPass={() => handleTabChange('pass')}
@@ -217,11 +272,13 @@ export const App: React.FC = () => {
       )}
 
       {/* Persistent Bottom Mobile Dock */}
-      <BottomDock
-        activeTab={activeTab}
-        onTabChange={handleTabChange}
-        gameScore={gameScore}
-      />
+      {!hideChrome && (
+        <BottomDock
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          gameScore={gameScore}
+        />
+      )}
 
       {/* Welcome & PWA Install Onboarding Modal */}
       <WelcomeOnboardingModal
