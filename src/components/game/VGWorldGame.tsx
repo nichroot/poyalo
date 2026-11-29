@@ -222,9 +222,9 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
   // Multiplayer refs synced cleanly for animate() zero-overhead reads
   const npcPlayersRef = useRef<RemotePlayer[]>([
     { id: 'usr_rohan',  displayName: 'Rohan',   role: 'Tourista',     avatarColor: '#1B3FFF', isNpc: true, x:  -3.5, y: 0.0,  z:  -6.5, rotationY:  0.4, currentEmote: 'Hello! Enjoying the sights! 👋' },
-    { id: 'usr_fatima', displayName: 'Fatima',  role: 'Spice Guide',  avatarColor: '#FF5722', isNpc: true, x:  -6.0, y: 0.0,  z:  26.0, rotationY:  1.2, currentEmote: 'The fragrant spices smell amazing! 🧄' },
+    { id: 'usr_fatima', displayName: 'Fatima',  role: 'Spice Guide',  avatarColor: '#FF5722', isNpc: true, x:  -7.0, y: 0.0,  z:  28.0, rotationY: -1.5, currentEmote: 'The fragrant spices smell amazing! 🧄' },
     { id: 'usr_alex',   displayName: 'Alex',    role: 'Traveler',     avatarColor: '#10B981', isNpc: true, x:  26.0, y: 3.6,  z:   2.0, rotationY: -1.5, currentEmote: 'Crossing the Creek! 🌉' },
-    { id: 'usr_zayn',   displayName: 'Zayn',    role: 'Local',        avatarColor: '#EC4899', isNpc: true, x:  48.0, y: 0.0,  z: -34.0, rotationY: -0.8, currentEmote: 'So peaceful by the fountain ⛲' },
+    { id: 'usr_zayn',   displayName: 'Zayn',    role: 'Local',        avatarColor: '#EC4899', isNpc: true, x:  44.0, y: 0.0,  z: -31.0, rotationY: -0.8, currentEmote: 'So peaceful by the fountain ⛲' },
     { id: 'usr_aadhu',  displayName: 'Aadhu',   role: 'Runner',       avatarColor: '#F59E0B', isNpc: true, x: -38.5, y: 0.2,  z:  56.5, rotationY:  0.3, scale: 0.72, currentEmote: 'Race you across the bridge, Momo! 🏃' },
     { id: 'usr_momo',   displayName: 'Momo',    role: 'Local',        avatarColor: '#8B5CF6', isNpc: true, x: -36.2, y: 0.2,  z:  54.8, rotationY: -0.7, scale: 1.05, currentEmote: 'Careful near the water, Aadhu! 😄' },
     { id: 'usr_karim',  displayName: 'Karim',   role: 'Karak Master', avatarColor: '#EF4444', isNpc: true, x:  82.5, y: 0.0,  z:  10.5, rotationY: -1.1, currentEmote: 'Fresh saffron Karak & sea breeze! ☕' },
@@ -1178,14 +1178,159 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
     const ramp     = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(rampLen, 5.5), 0.4, 2.4), sharedWoodMat);
     ramp.position.set(-12.5, 2.75, -18); ramp.rotation.z = Math.atan2(5.5, rampLen); ramp.castShadow = true; scene.add(ramp);
 
-    const createHouse = (x: number, z: number, w: number, h: number, d: number) => {
+    const houseTrimMat   = new THREE.MeshLambertMaterial({ color: '#B8976F' });
+    const houseFrameMat  = new THREE.MeshLambertMaterial({ color: '#451A03' });
+    const houseWindowMat = new THREE.MeshLambertMaterial({ color: '#1E293B', emissive: '#92400E', emissiveIntensity: 0.35 });
+    const houseAwningMat = new THREE.MeshLambertMaterial({ color: '#991B1B' });
+
+    const createHouse = (
+      x: number,
+      z: number,
+      w: number,
+      h: number,
+      d: number,
+      doorFace: 'east' | 'west' | 'north' | 'south' = 'east'
+    ) => {
       const g = new THREE.Group();
-      const main = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), sharedBuildingMat); main.position.y = h / 2; main.castShadow = true; main.receiveShadow = true; g.add(main);
-      const tow  = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3.5, 2.5), sharedBuildingMat); tow.position.set(w / 3, h + 1.75, -d / 3); tow.castShadow = true; g.add(tow);
-      g.position.set(x, 0, z); return g;
+
+      // Main coral-limestone body & stepped plinth
+      const main = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), sharedBuildingMat);
+      main.position.y = h / 2;
+      main.castShadow = true;
+      main.receiveShadow = true;
+      g.add(main);
+
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 0.35, 0.45, d + 0.35), houseTrimMat);
+      plinth.position.y = 0.225;
+      plinth.receiveShadow = true;
+      g.add(plinth);
+
+      // Roof terrace & parapet cornice walls
+      const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.28, 0.32, d + 0.28), houseTrimMat);
+      cornice.position.y = h - 0.16;
+      g.add(cornice);
+
+      const parapetN = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.55, 0.32), houseTrimMat);
+      parapetN.position.set(0, h + 0.275, -d / 2 + 0.08);
+      const parapetS = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.55, 0.32), houseTrimMat);
+      parapetS.position.set(0, h + 0.275, d / 2 - 0.08);
+      const parapetW = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.55, d + 0.2), houseTrimMat);
+      parapetW.position.set(-w / 2 + 0.08, h + 0.275, 0);
+      const parapetE = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.55, d + 0.2), houseTrimMat);
+      parapetE.position.set(w / 2 - 0.08, h + 0.275, 0);
+      g.add(parapetN, parapetS, parapetW, parapetE);
+
+      // Protruding chandal timber beams along upper facade
+      const beamCount = Math.max(3, Math.floor(w / 2.2));
+      for (let i = 0; i < beamCount; i++) {
+        const bx = -w / 2 + 1.1 + (i * (w - 2.2)) / Math.max(1, beamCount - 1);
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, d + 0.7), houseFrameMat);
+        beam.position.set(bx, h - 0.55, 0);
+        g.add(beam);
+      }
+
+      // Open-arch Barjeel wind-tower
+      const towX = w / 3 - 0.4;
+      const towZ = -d / 3 + 0.4;
+      const towSize = 2.6;
+      const towH = 3.6;
+      const towBase = new THREE.Mesh(new THREE.BoxGeometry(towSize + 0.2, 0.6, towSize + 0.2), houseTrimMat);
+      towBase.position.set(towX, h + 0.3, towZ);
+      g.add(towBase);
+
+      for (const px of [-1, 1]) {
+        for (const pz of [-1, 1]) {
+          const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.45, towH - 0.8, 0.45), sharedBuildingMat);
+          pillar.position.set(towX + px * (towSize / 2 - 0.25), h + 0.6 + (towH - 0.8) / 2, towZ + pz * (towSize / 2 - 0.25));
+          pillar.castShadow = true;
+          g.add(pillar);
+        }
+      }
+      // Internal wind-catcher X-baffles
+      const baffle1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, towH - 1.1, towSize - 0.4), houseTrimMat);
+      baffle1.position.set(towX, h + 0.6 + (towH - 1.1) / 2, towZ);
+      baffle1.rotation.y = Math.PI / 4;
+      const baffle2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, towH - 1.1, towSize - 0.4), houseTrimMat);
+      baffle2.position.set(towX, h + 0.6 + (towH - 1.1) / 2, towZ);
+      baffle2.rotation.y = -Math.PI / 4;
+      const towCap = new THREE.Mesh(new THREE.BoxGeometry(towSize + 0.45, 0.45, towSize + 0.45), houseTrimMat);
+      towCap.position.set(towX, h + towH, towZ);
+      towCap.castShadow = true;
+      const towPole1 = new THREE.Mesh(new THREE.BoxGeometry(towSize + 1.1, 0.14, 0.14), houseFrameMat);
+      towPole1.position.set(towX, h + towH - 0.35, towZ);
+      const towPole2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, towSize + 1.1), houseFrameMat);
+      towPole2.position.set(towX, h + towH - 0.35, towZ);
+      g.add(baffle1, baffle2, towCap, towPole1, towPole2);
+
+      // Helper to add a framed shuttered window on a facade
+      const addWindow = (wx: number, wy: number, wz: number, rotY: number) => {
+        const wg = new THREE.Group();
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.65, 0.14), houseFrameMat);
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.3, 0.18), houseWindowMat);
+        const sill  = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.16, 0.28), houseTrimMat);
+        sill.position.y = -0.82;
+        wg.add(frame, glass, sill);
+        wg.position.set(wx, wy, wz);
+        wg.rotation.y = rotY;
+        g.add(wg);
+      };
+
+      // Windows on all 4 facades (skipping ground-center on doorFace)
+      const winYUpper = h - 1.65;
+      const winYLower = 1.95;
+      for (const offset of [-w * 0.27, w * 0.27]) {
+        addWindow(offset, winYUpper, d / 2 + 0.02, 0);
+        addWindow(offset, winYUpper, -d / 2 - 0.02, Math.PI);
+        if (doorFace !== 'south') addWindow(offset, winYLower, d / 2 + 0.02, 0);
+        if (doorFace !== 'north') addWindow(offset, winYLower, -d / 2 - 0.02, Math.PI);
+      }
+      for (const offset of [-d * 0.27, d * 0.27]) {
+        addWindow(w / 2 + 0.02, winYUpper, offset, Math.PI / 2);
+        addWindow(-w / 2 - 0.02, winYUpper, offset, -Math.PI / 2);
+        if (doorFace !== 'east') addWindow(w / 2 + 0.02, winYLower, offset, Math.PI / 2);
+        if (doorFace !== 'west') addWindow(-w / 2 - 0.02, winYLower, offset, -Math.PI / 2);
+      }
+
+      // Carved wooden double-doorway + awning + lantern on doorFace
+      const doorGroup = new THREE.Group();
+      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.9, 0.22), houseTrimMat);
+      doorFrame.position.y = 1.45;
+      const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.85, 2.55, 0.26), houseFrameMat);
+      doorLeaf.position.y = 1.32;
+      const doorDivider = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.55, 0.3), houseTrimMat);
+      doorDivider.position.y = 1.32;
+      const step = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.28, 0.9), houseTrimMat);
+      step.position.set(0, 0.14, 0.45);
+      const awning = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.14, 1.35), houseAwningMat);
+      awning.position.set(0, 3.05, 0.65);
+      awning.rotation.x = 0.22;
+      const doorLantern = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), lanternGlowMat);
+      doorLantern.position.set(1.3, 2.45, 0.25);
+      doorGroup.add(doorFrame, doorLeaf, doorDivider, step, awning, doorLantern);
+
+      if (doorFace === 'east') {
+        doorGroup.position.set(w / 2 + 0.02, 0, 0);
+        doorGroup.rotation.y = Math.PI / 2;
+      } else if (doorFace === 'west') {
+        doorGroup.position.set(-w / 2 - 0.02, 0, 0);
+        doorGroup.rotation.y = -Math.PI / 2;
+      } else if (doorFace === 'south') {
+        doorGroup.position.set(0, 0, d / 2 + 0.02);
+      } else {
+        doorGroup.position.set(0, 0, -d / 2 - 0.02);
+        doorGroup.rotation.y = Math.PI;
+      }
+      g.add(doorGroup);
+
+      g.position.set(x, 0, z);
+      return g;
     };
-    scene.add(createHouse(-18, 8, 11, 6.0, 14), createHouse(-6, -26, 8, 4.8, 9),
-               createHouse(-2, 22, 10, 5.2, 11), createHouse(-28, -6, 12, 6.5, 12));
+    scene.add(
+      createHouse(-18, 8, 11, 6.0, 14, 'east'),
+      createHouse(-6, -26, 8, 4.8, 9, 'west'),
+      createHouse(-23, 34, 9, 5.2, 10, 'east'),
+      createHouse(-28, -6, 12, 6.5, 12, 'east')
+    );
 
     // 13b. JUMEIRAH SUNSET BEACHFRONT, KARAK SHACK & OCEAN PIER (East Coast)
     const eastCoastGroup = new THREE.Group();
@@ -1852,7 +1997,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       // Al Fahidi 4 Historic Houses
       { minX: -24.0, maxX: -12.0, minZ:   0.5, maxZ:  15.5 }, // House 1 (-18, 8)
       { minX: -10.5, maxX:  -1.5, minZ: -31.0, maxZ: -21.0 }, // House 2 (-6, -26)
-      { minX:  -7.5, maxX:   3.5, minZ:  16.0, maxZ:  28.0 }, // House 3 (-2, 22)
+      { minX: -28.0, maxX: -18.0, minZ:  28.5, maxZ:  39.5 }, // House 3 (-23, 34)
       { minX: -34.5, maxX: -21.5, minZ: -12.5, maxZ:   0.5 }, // House 4 (-28, -6)
 
       // Al Fahidi Observatory Base Walls (leaves ramp corridor open at z: -19.5 to -16.5)
