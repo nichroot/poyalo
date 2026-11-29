@@ -35,6 +35,9 @@ import { GameHUD } from './GameHUD';
 import { PlaceSearchModal } from './PlaceSearchModal';
 import { RoleplayDrawer } from './RoleplayDrawer';
 import { MultiplayerChatOverlay } from './MultiplayerChatOverlay';
+import aadhuWaveAudioUrl from '../../assets/audio/aadhu_wave.mp3';
+import aadhuDanceAudioUrl from '../../assets/audio/aadhu_dance.mp3';
+import senjuSitAudioUrl from '../../assets/audio/senju_sit.mp3';
 
 interface VGWorldGameProps {
   onScoreUpdate?: (score: number, collectedCount: number) => void;
@@ -239,6 +242,19 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
   const localProfileRef = useRef<RoleplayProfile>(rpProfile);
   const updateLocalJacketRef = useRef<((color: string) => void) | null>(null);
   const multiplayerClientRef = useRef<MultiplayerClient | null>(null);
+  const activeVoiceAudioRef = useRef<HTMLAudioElement | null>(null);
+  const npcReactionUntilRef = useRef<Record<string, number>>({});
+
+  const playNpcVoiceClip = useCallback((url: string) => {
+    if (activeVoiceAudioRef.current) {
+      activeVoiceAudioRef.current.pause();
+      activeVoiceAudioRef.current.currentTime = 0;
+    }
+    const audio = new Audio(url);
+    audio.volume = 0.9;
+    activeVoiceAudioRef.current = audio;
+    audio.play().catch(() => {});
+  }, []);
 
   useEffect(() => { livePlayersRef.current = livePlayers; }, [livePlayers]);
   useEffect(() => { showNpcsRef.current = showNpcs; }, [showNpcs]);
@@ -307,7 +323,31 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       ...localTransformRef.current,
       action: next,
     });
-  }, []);
+
+    const { x: px, z: pz } = localTransformRef.current;
+    const now = Date.now();
+    const aadhu = npcPlayersRef.current.find(n => n.id === 'usr_aadhu');
+    if (aadhu && Math.hypot(px - aadhu.x, pz - aadhu.z) <= 9.0) {
+      if (next === 'wave') {
+        aadhu.action = 'wave';
+        npcReactionUntilRef.current.usr_aadhu = now + 3500;
+        playNpcVoiceClip(aadhuWaveAudioUrl);
+      } else if (next === 'dance') {
+        aadhu.action = 'dance';
+        npcReactionUntilRef.current.usr_aadhu = now + 4500;
+        playNpcVoiceClip(aadhuDanceAudioUrl);
+      }
+    }
+
+    const senju = npcPlayersRef.current.find(n => n.id === 'usr_senju');
+    if (senju && Math.hypot(px - senju.x, pz - senju.z) <= 9.0) {
+      if (next === 'sit') {
+        senju.action = 'sit';
+        npcReactionUntilRef.current.usr_senju = now + 15000;
+        playNpcVoiceClip(senjuSitAudioUrl);
+      }
+    }
+  }, [playNpcVoiceClip]);
 
   const handleUpdateProfile = useCallback((next: RoleplayProfile) => {
     setRpProfile(next);
@@ -2690,6 +2730,21 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
           entry.group.rotation.y = lerpAngle(entry.group.rotation.y, entry.targetRotY, alpha);
         }
 
+        const distToLocal = Math.hypot(
+          playerGroup.position.x - entry.group.position.x,
+          playerGroup.position.z - entry.group.position.z
+        );
+
+        // Keep nearby NPC reaction poses synced while timer runs or player holds matching pose
+        if (rp.isNpc && rp.action && rp.action !== 'idle') {
+          const until = npcReactionUntilRef.current[rp.id] || 0;
+          const matchingPlayerPose =
+            distToLocal <= 9.0 && currentActionRef.current === rp.action;
+          if (!matchingPlayerPose && (now > until || distToLocal > 12.0)) {
+            rp.action = 'idle';
+          }
+        }
+
         const estSpeed = rp.isNpc ? 0 : Math.min(18, moveDist / Math.max(delta, 0.016));
         applyCharacterPose(
           entry.rig,
@@ -2700,10 +2755,6 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
           estSpeed > baseSpeed + 2
         );
 
-        const distToLocal = Math.hypot(
-          playerGroup.position.x - entry.group.position.x,
-          playerGroup.position.z - entry.group.position.z
-        );
         const hasValidEmote = Boolean(rp.currentEmote && (!rp.emoteExpiresAt || rp.emoteExpiresAt > now));
         const activeSpeech =
           hasValidEmote && (!rp.isNpc || distToLocal <= 7.5)
@@ -2775,6 +2826,10 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       updateAtmosphereRef.current = null;
       updateLocalJacketRef.current = null;
       if (activeBadgeTimeoutRef.current) clearTimeout(activeBadgeTimeoutRef.current);
+      if (activeVoiceAudioRef.current) {
+        activeVoiceAudioRef.current.pause();
+        activeVoiceAudioRef.current = null;
+      }
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

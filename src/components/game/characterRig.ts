@@ -757,19 +757,32 @@ export function applyCharacterPose(
     rig.rg.position.y = 0;
     rig.lLegG.rotation.x = 0;
     rig.rLegG.rotation.x = 0;
-    rig.lArmG.rotation.x = 0;
-    rig.lArmG.rotation.z = 0;
-    rig.rArmG.rotation.x = -2.65;
-    rig.rArmG.rotation.z = -0.35 + Math.sin(time * 12) * 0.35;
+    if (rig.rg.userData?.customVariant === 'aadhu') {
+      // Wave free left arm so right hand keeps Aadhu's umbrella upright overhead
+      rig.rArmG.rotation.x = 0;
+      rig.rArmG.rotation.z = 0;
+      rig.lArmG.rotation.x = -2.65;
+      rig.lArmG.rotation.z = 0.35 - Math.sin(time * 12) * 0.35;
+    } else {
+      rig.lArmG.rotation.x = 0;
+      rig.lArmG.rotation.z = 0;
+      rig.rArmG.rotation.x = -2.65;
+      rig.rArmG.rotation.z = -0.35 + Math.sin(time * 12) * 0.35;
+    }
     return;
   }
 
   if (action === 'dance') {
     rig.rg.position.y = Math.abs(Math.sin(time * 9)) * 0.22;
     rig.lArmG.rotation.x = Math.sin(time * 9) * 0.9 - 0.8;
-    rig.rArmG.rotation.x = -Math.sin(time * 9) * 0.9 - 0.8;
     rig.lArmG.rotation.z = 0.25;
-    rig.rArmG.rotation.z = -0.25;
+    if (rig.rg.userData?.customVariant === 'aadhu') {
+      rig.rArmG.rotation.x = -0.2 + Math.sin(time * 9) * 0.18;
+      rig.rArmG.rotation.z = -0.12;
+    } else {
+      rig.rArmG.rotation.x = -Math.sin(time * 9) * 0.9 - 0.8;
+      rig.rArmG.rotation.z = -0.25;
+    }
     rig.lLegG.rotation.x = Math.sin(time * 9) * 0.35;
     rig.rLegG.rotation.x = -Math.sin(time * 9) * 0.35;
     return;
