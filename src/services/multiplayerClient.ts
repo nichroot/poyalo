@@ -11,6 +11,8 @@ const ROOM_STORAGE_KEY = 'poyalo_rp_room';
 const WS_URL_STORAGE_KEY = 'poyalo_ws_url';
 const TAB_ID_SESSION_KEY = 'poyalo_tab_player_id';
 
+export const DEFAULT_MULTIPLAYER_WS_URL = 'wss://poyalo-multiplayer.poyalo.workers.dev';
+
 const JACKET_PALETTE = [
   '#1B3FFF',
   '#FF5722',
@@ -41,7 +43,10 @@ export function sanitizeRoomCode(raw: string | null | undefined): string {
 }
 
 export function sanitizeWsUrl(raw: string | null | undefined): string {
-  const trimmed = (raw || '').trim();
+  const trimmed = (raw || '')
+    .trim()
+    .replace(/^https:\/\//i, 'wss://')
+    .replace(/^http:\/\//i, 'ws://');
   if (!trimmed) return '';
   if (/^wss?:\/\/[^\s/$.?#].[^\s]*$/i.test(trimmed)) {
     return trimmed.replace(/\/+$/, '');
@@ -151,7 +156,7 @@ export function getConfiguredWsUrl(): string {
     // ignore
   }
   const envUrl = (import.meta as any).env?.VITE_MULTIPLAYER_WS_URL as string | undefined;
-  return sanitizeWsUrl(envUrl);
+  return sanitizeWsUrl(envUrl) || DEFAULT_MULTIPLAYER_WS_URL;
 }
 
 export function saveConfiguredWsUrl(url: string): string {

@@ -16,6 +16,7 @@ import {
   RoleplayProfile,
 } from '../../types/game';
 import {
+  DEFAULT_MULTIPLAYER_WS_URL,
   JACKET_PALETTE,
   ROLEPLAY_ROLES,
   sanitizeRoomCode,
@@ -102,7 +103,9 @@ export const RoleplayDrawer: React.FC<RoleplayDrawerProps> = ({
     const clean = sanitizeRoomCode(draftRoom || roomCode);
     const url = new URL(window.location.href);
     url.searchParams.set('room', clean);
-    if (wsUrl) url.searchParams.set('ws', wsUrl);
+    if (wsUrl && wsUrl !== DEFAULT_MULTIPLAYER_WS_URL) {
+      url.searchParams.set('ws', wsUrl);
+    }
     url.hash = 'explore';
     try {
       await navigator.clipboard.writeText(url.toString());
