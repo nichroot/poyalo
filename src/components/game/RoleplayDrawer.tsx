@@ -404,14 +404,14 @@ export const RoleplayDrawer: React.FC<RoleplayDrawerProps> = ({
           {showServerBox && (
             <div className="mt-2 p-2.5 bg-white border-2 border-[#111827] rounded-xl flex flex-col gap-2">
               <p className="text-[10px] font-mono text-gray-600 leading-relaxed">
-                Deploy <code className="bg-gray-100 px-1 rounded">server/</code> on Azure for Students or Heroku, then paste its <code className="bg-gray-100 px-1 rounded">wss://</code> URL (or set <code className="bg-gray-100 px-1 rounded">VITE_MULTIPLAYER_WS_URL</code>).
+                Deploy <code className="bg-gray-100 px-1 rounded">worker/</code> on Cloudflare Workers (free, no card) or Azure for Students, then paste its <code className="bg-gray-100 px-1 rounded">wss://</code> URL (or set <code className="bg-gray-100 px-1 rounded">VITE_MULTIPLAYER_WS_URL</code>).
               </p>
               <div className="flex gap-1.5">
                 <input
                   type="url"
                   value={draftWsUrl}
                   onChange={(e) => setDraftWsUrl(e.target.value)}
-                  placeholder="wss://your-server.azurewebsites.net"
+                  placeholder="wss://poyalo-multiplayer.yourname.workers.dev"
                   className="flex-1 min-w-0 px-2 py-1.5 bg-[#FDFBF7] border-2 border-[#111827] rounded-lg font-mono text-[11px]"
                 />
                 <button
