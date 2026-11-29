@@ -2,10 +2,38 @@ import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import * as THREE from 'three';
 import { INITIAL_VG_WORLD_COLLECTIBLES } from '../../data/gameAssets';
 import { WORLD_LANDMARKS, WorldLandmark } from '../../data/worldLandmarks';
-import { CollectibleItem, TravelEmote } from '../../types/game';
+import {
+  ChatMessage,
+  CollectibleItem,
+  MultiplayerConnectionMode,
+  RemotePlayer,
+  RoleplayAction,
+  RoleplayProfile,
+  TravelEmote
+} from '../../types/game';
+import {
+  applyCharacterPose,
+  CharacterBillboard,
+  CharacterRig,
+  createCharacterBillboard,
+  createCharacterRig,
+  disposeObjectTree,
+  updateCharacterBillboard
+} from './characterRig';
+import {
+  getConfiguredWsUrl,
+  getInitialRoomCode,
+  loadRoleplayProfile,
+  MultiplayerClient,
+  saveConfiguredWsUrl,
+  saveRoleplayProfile,
+  saveRoomCode
+} from '../../services/multiplayerClient';
 import { VirtualJoystick } from './VirtualJoystick';
 import { GameHUD } from './GameHUD';
 import { PlaceSearchModal } from './PlaceSearchModal';
+import { RoleplayDrawer } from './RoleplayDrawer';
+import { MultiplayerChatOverlay } from './MultiplayerChatOverlay';
 
 interface VGWorldGameProps {
   onScoreUpdate?: (score: number, collectedCount: number) => void;
@@ -103,6 +131,18 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
   const [waypointDistance, setWaypointDistance] = useState<number>(0);
   const [discoveredLandmarks, setDiscoveredLandmarks] = useState<string[]>([]);
 
+  // Multiplayer & Roleplay state
+  const [rpProfile, setRpProfile] = useState<RoleplayProfile>(() => loadRoleplayProfile());
+  const [roomCode, setRoomCode] = useState<string>(() => getInitialRoomCode());
+  const [wsUrl, setWsUrl] = useState<string>(() => getConfiguredWsUrl());
+  const [connectionMode, setConnectionMode] = useState<MultiplayerConnectionMode>('local-tabs');
+  const [statusDetail, setStatusDetail] = useState<string | undefined>(undefined);
+  const [livePlayers, setLivePlayers] = useState<RemotePlayer[]>([]);
+  const [showNpcs, setShowNpcs] = useState<boolean>(true);
+  const [showRoleplayDrawer, setShowRoleplayDrawer] = useState<boolean>(false);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [currentAction, setCurrentAction] = useState<RoleplayAction>('idle');
+
   // Score callback ref — prevents re-mounting 3D scene on score changes
   const onScoreUpdateRef = useRef(onScoreUpdate);
   useEffect(() => { onScoreUpdateRef.current = onScoreUpdate; }, [onScoreUpdate]);
@@ -140,15 +180,66 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
   // Sync waypoint ref
   useEffect(() => { activeWaypointRef.current = activeWaypoint; }, [activeWaypoint]);
 
-  // NPC remote players — stable ref
-  const remotePlayersRef = useRef([
-    { id: 'usr_rohan',  displayName: 'Rohan',   avatarColor: '#1B3FFF', x:   4.5, y: 0.0, z:  -4.0, rotationY:  0.5, currentEmote: 'Hello! Enjoying the sights! 👋' },
-    { id: 'usr_fatima', displayName: 'Fatima',  avatarColor: '#FF5722', x:  -6.0, y: 0.0, z:  26.0, rotationY:  1.2, currentEmote: 'The fragrant spices smell amazing! 🧄' },
-    { id: 'usr_alex',   displayName: 'Alex',    avatarColor: '#10B981', x:  26.0, y: 3.6, z:   2.0, rotationY: -1.5, currentEmote: 'Crossing the Creek! 🌉' },
-    { id: 'usr_zayn',   displayName: 'Zayn',    avatarColor: '#EC4899', x:  48.0, y: 0.0, z: -34.0, rotationY: -0.8, currentEmote: 'So peaceful by the fountain ⛲' },
-    { id: 'usr_aadhu',  displayName: 'Aadhu',   avatarColor: '#F59E0B', x: -38.5, y: 0.2, z:  56.5, rotationY:  0.3, scale: 0.72, currentEmote: 'Race you across the bridge, Momo! 🏃' },
-    { id: 'usr_momo',   displayName: 'Momo',    avatarColor: '#8B5CF6', x: -36.2, y: 0.2, z:  54.8, rotationY: -0.7, scale: 1.05, currentEmote: 'Careful near the water, Aadhu! 😄' },
+  // Multiplayer refs synced cleanly for animate() zero-overhead reads
+  const npcPlayersRef = useRef<RemotePlayer[]>([
+    { id: 'usr_rohan',  displayName: 'Rohan',   role: 'Tourista',    avatarColor: '#1B3FFF', isNpc: true, x:   4.5, y: 0.0, z:  -4.0, rotationY:  0.5, currentEmote: 'Hello! Enjoying the sights! 👋' },
+    { id: 'usr_fatima', displayName: 'Fatima',  role: 'Spice Guide', avatarColor: '#FF5722', isNpc: true, x:  -6.0, y: 0.0, z:  26.0, rotationY:  1.2, currentEmote: 'The fragrant spices smell amazing! 🧄' },
+    { id: 'usr_alex',   displayName: 'Alex',    role: 'Traveler',    avatarColor: '#10B981', isNpc: true, x:  26.0, y: 3.6, z:   2.0, rotationY: -1.5, currentEmote: 'Crossing the Creek! 🌉' },
+    { id: 'usr_zayn',   displayName: 'Zayn',    role: 'Local',       avatarColor: '#EC4899', isNpc: true, x:  48.0, y: 0.0, z: -34.0, rotationY: -0.8, currentEmote: 'So peaceful by the fountain ⛲' },
+    { id: 'usr_aadhu',  displayName: 'Aadhu',   role: 'Runner',      avatarColor: '#F59E0B', isNpc: true, x: -38.5, y: 0.2, z:  56.5, rotationY:  0.3, scale: 0.72, currentEmote: 'Race you across the bridge, Momo! 🏃' },
+    { id: 'usr_momo',   displayName: 'Momo',    role: 'Local',       avatarColor: '#8B5CF6', isNpc: true, x: -36.2, y: 0.2, z:  54.8, rotationY: -0.7, scale: 1.05, currentEmote: 'Careful near the water, Aadhu! 😄' },
   ]);
+  const livePlayersRef = useRef<RemotePlayer[]>([]);
+  const showNpcsRef = useRef<boolean>(true);
+  const currentActionRef = useRef<RoleplayAction>('idle');
+  const localTransformRef = useRef({ x: 0, y: 0, z: 0, rotationY: 0 });
+  const localProfileRef = useRef<RoleplayProfile>(rpProfile);
+  const updateLocalJacketRef = useRef<((color: string) => void) | null>(null);
+  const multiplayerClientRef = useRef<MultiplayerClient | null>(null);
+
+  useEffect(() => { livePlayersRef.current = livePlayers; }, [livePlayers]);
+  useEffect(() => { showNpcsRef.current = showNpcs; }, [showNpcs]);
+  useEffect(() => { localProfileRef.current = rpProfile; }, [rpProfile]);
+
+  // Connect & maintain multiplayer room session cleanly
+  useEffect(() => {
+    const client = new MultiplayerClient({
+      onModeChange: (mode, detail) => {
+        setConnectionMode(mode);
+        setStatusDetail(detail);
+      },
+      onPlayersChange: (players) => {
+        setLivePlayers(players);
+      },
+      onChatMessage: (message) => {
+        setChatMessages((prev) => [...prev.slice(-29), message]);
+      },
+    });
+    multiplayerClientRef.current = client;
+
+    const connectCurrent = () => {
+      client.connect(localProfileRef.current, roomCode, wsUrl, {
+        ...localTransformRef.current,
+        action: currentActionRef.current,
+      });
+    };
+
+    connectCurrent();
+
+    const onOnlineStatusChange = () => connectCurrent();
+    const onBeforeUnload = () => client.dispose();
+    window.addEventListener('online', onOnlineStatusChange);
+    window.addEventListener('offline', onOnlineStatusChange);
+    window.addEventListener('beforeunload', onBeforeUnload);
+
+    return () => {
+      window.removeEventListener('online', onOnlineStatusChange);
+      window.removeEventListener('offline', onOnlineStatusChange);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      client.dispose();
+      multiplayerClientRef.current = null;
+    };
+  }, [roomCode, wsUrl]);
 
   // ---------------------------------------------------------------------------
   // CALLBACKS — stable refs, never recreated
@@ -157,13 +248,65 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
     moveVectorRef.current = vec;
   }, []);
 
+  const handleSendChat = useCallback((text: string) => {
+    setPlayerEmote({ text, expires: Date.now() + 5500 });
+    multiplayerClientRef.current?.sendChat(text);
+  }, []);
+
   const handleSendEmote = useCallback((emote: TravelEmote) => {
-    setPlayerEmote({ text: emote, expires: Date.now() + 4500 });
+    handleSendChat(emote);
+  }, [handleSendChat]);
+
+  const handleSelectAction = useCallback((next: RoleplayAction) => {
+    currentActionRef.current = next;
+    setCurrentAction(next);
+    multiplayerClientRef.current?.sendState({
+      ...localTransformRef.current,
+      action: next,
+    });
+  }, []);
+
+  const handleUpdateProfile = useCallback((next: RoleplayProfile) => {
+    setRpProfile(next);
+    saveRoleplayProfile(next);
+    updateLocalJacketRef.current?.(next.avatarColor);
+    multiplayerClientRef.current?.updateProfile(next);
+    showBadge(`JOINED AS ${next.displayName.toUpperCase()}`, '🎭');
+  }, [showBadge]);
+
+  const handleChangeRoom = useCallback((nextRoom: string) => {
+    const clean = saveRoomCode(nextRoom);
+    setChatMessages([]);
+    setRoomCode(clean);
+    showBadge(`ROOM #${clean.toUpperCase()}`, '🌐');
+  }, [showBadge]);
+
+  const handleSaveWsUrl = useCallback((nextUrl: string) => {
+    const clean = saveConfiguredWsUrl(nextUrl);
+    setWsUrl(clean);
+    showBadge(clean ? 'LINKING CLOUD SERVER...' : 'SWITCHED TO LOCAL TABS', '🔌');
+  }, [showBadge]);
+
+  const handleLocatePlayer = useCallback((player: RemotePlayer) => {
+    teleportTargetRef.current = {
+      x: Math.max(-68, Math.min(73, player.x + 2.4)),
+      y: player.y || 0,
+      z: Math.max(-93, Math.min(93, player.z + 2.4)),
+      landmarkName: player.displayName,
+    };
   }, []);
 
   const handleJump = useCallback(() => {
     jumpRequestedAtRef.current = Date.now();
   }, []);
+
+  // Auto-clear local speech bubble emote cleanly when timer expires
+  useEffect(() => {
+    if (!playerEmote) return;
+    const delay = Math.max(0, playerEmote.expires - Date.now());
+    const t = setTimeout(() => setPlayerEmote(null), delay);
+    return () => clearTimeout(t);
+  }, [playerEmote]);
 
   const handleSprint = useCallback(() => {
     speedBoostExpiresRef.current = Date.now() + 3500;
@@ -1038,216 +1181,39 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
     wpGroup.visible = false;
     scene.add(wpGroup);
 
-    // 19. PLAYER CHARACTER RIG (Charming Comic Adventurer with Sneakers, Cargo Pants, Windbreaker & Aviator Shades)
-    const createCharacterRig = (primaryColor: string, isMain: boolean) => {
-      const rg = new THREE.Group();
-
-      // Stylized Materials
-      const jacketMat   = new THREE.MeshLambertMaterial({ color: primaryColor });
-      const skinMat     = new THREE.MeshLambertMaterial({ color: '#FCD34D' }); // Warm sunny skin
-      const pantsMat    = new THREE.MeshLambertMaterial({ color: '#1E293B' }); // Charcoal dark cargo trousers
-      const shoesMat    = new THREE.MeshLambertMaterial({ color: '#F8FAFC' }); // Crisp white sneakers
-      const soleMat     = new THREE.MeshLambertMaterial({ color: '#EA580C' }); // Orange rubber sneaker sole
-      const beltMat     = new THREE.MeshLambertMaterial({ color: '#0F172A' }); // Black belt & accessories
-      const lensMat     = new THREE.MeshLambertMaterial({ color: '#38BDF8' }); // Reflective blue lenses
-      const packMat     = new THREE.MeshLambertMaterial({ color: '#EA580C' }); // Tangerine rucksack
-      const packRollMat = new THREE.MeshLambertMaterial({ color: '#FBBF24' }); // Rolled travel blanket
-      const flaskMat    = new THREE.MeshLambertMaterial({ color: '#06B6D4' }); // Cyan water canteen
-
-      // 1. LEGS & SNEAKERS (Firmly planted on the ground, distinct colors and animated stride)
-      const createLeg = (xOffset: number) => {
-        const legGroup = new THREE.Group();
-        legGroup.position.set(xOffset, 0.82, 0);
-
-        // Charcoal dark explorer pants
-        const pantsMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.11, 0.58, 8), pantsMat);
-        pantsMesh.position.y = -0.32;
-        pantsMesh.castShadow = true;
-        legGroup.add(pantsMesh);
-
-        // White Sneaker Upper
-        const shoeUpper = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.14, 0.32), shoesMat);
-        shoeUpper.position.set(0, -0.66, 0.05);
-        shoeUpper.castShadow = true;
-        legGroup.add(shoeUpper);
-
-        // Sneaker Toe Cap
-        const toeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.14, 8), shoesMat);
-        toeCap.position.set(0, -0.66, 0.16);
-        legGroup.add(toeCap);
-
-        // Vibrant Orange Sneaker Sole (Resting directly on the ground plane at y = 0.02)
-        const shoeSole = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.36), soleMat);
-        shoeSole.position.set(0, -0.76, 0.06);
-        shoeSole.castShadow = true;
-        shoeSole.receiveShadow = true;
-        legGroup.add(shoeSole);
-
-        return legGroup;
-      };
-
-      const lLegG = createLeg( 0.20);
-      const rLegG = createLeg(-0.20);
-      rg.add(lLegG, rLegG);
-
-      // 2. HIPS & BELT
-      const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.34, 0.16, 10), pantsMat);
-      hips.position.y = 0.84;
-      hips.castShadow = true;
-      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.08, 10), beltMat);
-      belt.position.y = 0.90;
-      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.07, 0.04), sharedGoldMat);
-      buckle.position.set(0, 0.90, 0.37);
-      rg.add(hips, belt, buckle);
-
-      // 3. TORSO / WINDBREAKER JACKET
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.36, 0.68, 10), jacketMat);
-      torso.position.y = 1.28;
-      torso.castShadow = true;
-      // Front zipper line
-      const zipper = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.64, 0.03), shoesMat);
-      zipper.position.set(0, 1.28, 0.37);
-      rg.add(torso, zipper);
-
-      // 4. ARMS & HANDS (pivoting at shoulders y = 1.48)
-      const createArm = (xOffset: number) => {
-        const armGroup = new THREE.Group();
-        armGroup.position.set(xOffset, 1.48, 0);
-
-        // Shoulder & upper jacket sleeve
-        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.10, 0.40, 8), jacketMat);
-        sleeve.position.y = -0.20;
-        sleeve.castShadow = true;
-        armGroup.add(sleeve);
-
-        // Forearm & hand (warm skin tone)
-        const hand = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.32, 8), skinMat);
-        hand.position.y = -0.48;
-        hand.castShadow = true;
-        armGroup.add(hand);
-
-        return armGroup;
-      };
-
-      const lArmG = createArm( 0.48);
-      const rArmG = createArm(-0.48);
-      rg.add(lArmG, rArmG);
-
-      // 5. EXPLORER BACKPACK (Mounted on UPPER back — y = 1.15 to 1.65, so pants & legs are 100% visible from behind!)
-      if (isMain) {
-        const pack = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.50, 0.28), packMat);
-        pack.position.set(0, 1.34, -0.32);
-        pack.castShadow = true;
-        rg.add(pack);
-
-        // Rolled travel blanket on top of backpack
-        const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.54, 10), packRollMat);
-        roll.rotation.z = Math.PI / 2;
-        roll.position.set(0, 1.63, -0.32);
-        roll.castShadow = true;
-        rg.add(roll);
-
-        // Side water flask / canteen
-        const flask = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.26, 8), flaskMat);
-        flask.position.set(0.28, 1.28, -0.32);
-        flask.castShadow = true;
-        rg.add(flask);
-      }
-
-      // 6. NECK & HEAD
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.14, 8), skinMat);
-      neck.position.y = 1.68;
-      rg.add(neck);
-
-      // Traveler headphones around neck
-      const hpBand = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.04, 6, 12), beltMat);
-      hpBand.rotation.x = Math.PI / 2;
-      hpBand.position.set(0, 1.70, 0);
-      const hpLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 8), sharedGoldMat);
-      hpLeft.rotation.z = Math.PI / 2;
-      hpLeft.position.set(-0.25, 1.70, 0);
-      const hpRight = hpLeft.clone();
-      hpRight.position.x = 0.25;
-      rg.add(hpBand, hpLeft, hpRight);
-
-      // Head sphere
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 14), skinMat);
-      head.position.y = 1.94;
-      head.castShadow = true;
-      rg.add(head);
-
-      // Face: Comic Aviator Sunglasses (facing forward +Z)
-      const shadesFrame = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.09, 0.06), beltMat);
-      shadesFrame.position.set(0, 1.96, 0.29);
-      const lensL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.03), lensMat);
-      lensL.position.set(-0.08, 1.96, 0.32);
-      const lensR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.03), lensMat);
-      lensR.position.set( 0.08, 1.96, 0.32);
-      rg.add(shadesFrame, lensL, lensR);
-
-      // Hat: Stylish Explorer Baseball Cap with forward visor
-      const capCrown = new THREE.Mesh(
-        new THREE.SphereGeometry(0.33, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-        sharedGoldMat
-      );
-      capCrown.position.y = 1.98;
-      capCrown.castShadow = true;
-      const capVisor = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.04, 0.20), beltMat);
-      capVisor.position.set(0, 2.02, 0.36);
-      capVisor.castShadow = true;
-      const capButton = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 8), beltMat);
-      capButton.position.y = 2.32;
-      rg.add(capCrown, capVisor, capButton);
-
-      return { rg, lArmG, rArmG, lLegG, rLegG };
-    };
-
+    // 19. PLAYER CHARACTER RIG & DYNAMIC MULTIPLAYER AVATAR POOL
     const playerGroup = new THREE.Group();
-    const pChar = createCharacterRig('#1B3FFF', true);
+    const pChar = createCharacterRig(localProfileRef.current.avatarColor, true);
     playerGroup.add(pChar.rg);
     playerGroup.position.set(0, 0, 0);
     scene.add(playerGroup);
+    updateLocalJacketRef.current = (hex: string) => {
+      pChar.jacketMat.color.set(hex);
+    };
 
-    remotePlayersRef.current.forEach(rp => {
-      const rg = new THREE.Group();
-      const ch = createCharacterRig(rp.avatarColor, false);
-      rg.add(ch.rg);
-      const s = (rp as any).scale || 1.0;
-      rg.scale.set(s, s, s);
-      rg.position.set(rp.x, rp.y || 0, rp.z);
-      rg.rotation.y = rp.rotationY || 0;
+    interface RemoteAvatarEntry {
+      group: THREE.Group;
+      rig: CharacterRig;
+      bb: CharacterBillboard;
+      color: string;
+      scale: number;
+      targetPos: THREE.Vector3;
+      targetRotY: number;
+    }
+    const remoteAvatars = new Map<string, RemoteAvatarEntry>();
+    const activeRemoteList: RemotePlayer[] = [];
+    const activeRemoteIds = new Set<string>();
+    let lastNetSync = 0;
+    let lastNetPosX = 0;
+    let lastNetPosY = 0;
+    let lastNetPosZ = 0;
+    let lastNetRotY = 0;
+    let lastNetAction: RoleplayAction = 'idle';
 
-      // Overhead Comic Name Badge (Canvas Sprite Billboard)
-      const tagCanvas = document.createElement('canvas');
-      tagCanvas.width = 256;
-      tagCanvas.height = 64;
-      const ctx = tagCanvas.getContext('2d');
-      if (ctx) {
-        ctx.fillStyle = '#111827';
-        if (ctx.roundRect) {
-          ctx.roundRect(8, 8, 240, 48, 12);
-        } else {
-          ctx.fillRect(8, 8, 240, 48);
-        }
-        ctx.fill();
-        ctx.strokeStyle = '#FDE047';
-        ctx.lineWidth = 4;
-        ctx.stroke();
-        ctx.font = 'bold 20px monospace';
-        ctx.fillStyle = '#FFFFFF';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(rp.displayName, 128, 32);
-      }
-      const tagTex = new THREE.CanvasTexture(tagCanvas);
-      const tagMat = new THREE.SpriteMaterial({ map: tagTex, transparent: true });
-      const tagSprite = new THREE.Sprite(tagMat);
-      tagSprite.position.y = 2.85;
-      tagSprite.scale.set(2.2, 0.55, 1);
-      rg.add(tagSprite);
-
-      scene.add(rg);
-    });
+    const lerpAngle = (cur: number, target: number, alpha: number) => {
+      const diff = ((target - cur + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      return cur + diff * alpha;
+    };
 
     // 19b. COMIC DUST PUFF PARTICLES (POOLED MESHES)
     const maxPuffs = 12;
@@ -1328,13 +1294,24 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
     canvas.addEventListener('pointerup',     onPtrUp);
     canvas.addEventListener('pointercancel', onPtrUp);
 
-    // Keyboard controls
+    // Keyboard controls (ignored when typing into chat or profile inputs)
+    const isTypingTarget = (target: EventTarget | null) => {
+      const el = target as HTMLElement | null;
+      return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+    };
     const onKeyDown = (e: KeyboardEvent) => {
+      if (isTypingTarget(e.target)) return;
       keysPressed.current[e.key.toLowerCase()] = true;
       if (e.code === 'Space') { e.preventDefault(); jumpRequestedAtRef.current = Date.now(); }
       if (e.key === 'Shift') { speedBoostExpiresRef.current = Date.now() + 3500; playSoundEffect('boost'); showBadge('TURBO SPRINT!', '⚡'); }
     };
-    const onKeyUp = (e: KeyboardEvent) => { keysPressed.current[e.key.toLowerCase()] = false; };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (isTypingTarget(e.target)) {
+        keysPressed.current = {};
+        return;
+      }
+      keysPressed.current[e.key.toLowerCase()] = false;
+    };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup',   onKeyUp);
 
@@ -1658,16 +1635,14 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
       }
       playerGroup.position.y = playerY;
 
-      // CHARACTER ANIMATION
+      // CHARACTER ANIMATION & AUTO STAND-UP ON MOVE
       const spd = velocity.length();
+      if ((spd > 0.3 || !isGrounded) && currentActionRef.current !== 'idle') {
+        currentActionRef.current = 'idle';
+        setCurrentAction('idle');
+      }
       if (spd > 0.1) {
         playerGroup.rotation.y = Math.atan2(velocity.x, velocity.z);
-        const animSpeed = isBoosting ? 25 : 16;
-        const bob   = Math.abs(Math.sin(time * animSpeed)) * 0.12 * (spd / currentMaxSpeed);
-        const swing = Math.sin(time * animSpeed) * 0.65;
-        pChar.rg.position.y = bob;
-        pChar.lArmG.rotation.x =  swing; pChar.rArmG.rotation.x = -swing;
-        pChar.lLegG.rotation.x = -swing; pChar.rLegG.rotation.x =  swing;
 
         // Spawn comic dust puffs when running or turbo sprinting
         if (spd > 2.0 && isGrounded && (now - lastPuffSpawn > (isBoosting ? 85 : 150))) {
@@ -1689,10 +1664,37 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
             puff.life = puff.maxLife;
           }
         }
-      } else {
-        pChar.rg.position.y   = 0;
-        pChar.lArmG.rotation.x = 0; pChar.rArmG.rotation.x = 0;
-        pChar.lLegG.rotation.x = 0; pChar.rLegG.rotation.x = 0;
+      }
+      applyCharacterPose(pChar, spd, currentMaxSpeed, time, currentActionRef.current, isBoosting);
+
+      localTransformRef.current.x = playerGroup.position.x;
+      localTransformRef.current.y = playerGroup.position.y;
+      localTransformRef.current.z = playerGroup.position.z;
+      localTransformRef.current.rotationY = playerGroup.rotation.y;
+
+      // NETWORK STATE SYNC (12.5 Hz when moving/posing + 3s idle heartbeat)
+      const netMoved =
+        Math.hypot(
+          playerGroup.position.x - lastNetPosX,
+          playerGroup.position.y - lastNetPosY,
+          playerGroup.position.z - lastNetPosZ
+        ) > 0.08 ||
+        Math.abs(playerGroup.rotation.y - lastNetRotY) > 0.08 ||
+        currentActionRef.current !== lastNetAction;
+      if ((netMoved && now - lastNetSync >= 80) || now - lastNetSync >= 3000) {
+        lastNetSync = now;
+        lastNetPosX = playerGroup.position.x;
+        lastNetPosY = playerGroup.position.y;
+        lastNetPosZ = playerGroup.position.z;
+        lastNetRotY = playerGroup.rotation.y;
+        lastNetAction = currentActionRef.current;
+        multiplayerClientRef.current?.sendState({
+          x: Number(lastNetPosX.toFixed(2)),
+          y: Number(lastNetPosY.toFixed(2)),
+          z: Number(lastNetPosZ.toFixed(2)),
+          rotationY: Number(lastNetRotY.toFixed(2)),
+          action: lastNetAction,
+        });
       }
 
       // Update dust puff particle physics (indexed loop — zero garbage collection)
@@ -1869,18 +1871,113 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
         }
       }
 
-      // NEARBY PLAYER NAME & EMOTE DIALOG — only triggers React state when changed
-      let nearbyName: string | undefined;
-      let nearbyEmote: string | undefined;
-      const rPlayers = remotePlayersRef.current;
-      for (let i = 0; i < rPlayers.length; i++) {
-        const rp = rPlayers[i];
-        if (Math.hypot(playerGroup.position.x - rp.x, playerGroup.position.z - rp.z) <= 3.8) {
-          nearbyName = rp.displayName;
-          nearbyEmote = rp.currentEmote;
-          break;
+      // LIVE MULTIPLAYER + OPTIONAL NPC AVATAR SYNC & INTERPOLATION (zero per-frame GC)
+      activeRemoteList.length = 0;
+      activeRemoteIds.clear();
+      const liveArr = livePlayersRef.current;
+      for (let i = 0; i < liveArr.length; i++) {
+        activeRemoteList.push(liveArr[i]);
+        activeRemoteIds.add(liveArr[i].id);
+      }
+      if (showNpcsRef.current) {
+        const npcArr = npcPlayersRef.current;
+        for (let i = 0; i < npcArr.length; i++) {
+          activeRemoteList.push(npcArr[i]);
+          activeRemoteIds.add(npcArr[i].id);
         }
       }
+
+      // Cleanly dispose departing players or toggled NPCs (zero VRAM leak)
+      for (const [id, entry] of remoteAvatars.entries()) {
+        if (!activeRemoteIds.has(id)) {
+          scene.remove(entry.group);
+          disposeObjectTree(entry.group);
+          remoteAvatars.delete(id);
+        }
+      }
+
+      let nearbyName: string | undefined;
+      let nearbyEmote: string | undefined;
+      let closestDist = 3.8;
+
+      for (let i = 0; i < activeRemoteList.length; i++) {
+        const rp = activeRemoteList[i];
+        let entry = remoteAvatars.get(rp.id);
+
+        if (!entry) {
+          const group = new THREE.Group();
+          const rig = createCharacterRig(rp.avatarColor, false);
+          group.add(rig.rg);
+          const scale = rp.scale || 1.0;
+          group.scale.set(scale, scale, scale);
+          group.position.set(rp.x, rp.y || 0, rp.z);
+          group.rotation.y = rp.rotationY || 0;
+
+          const bb = createCharacterBillboard();
+          group.add(bb.sprite);
+          scene.add(group);
+
+          entry = {
+            group,
+            rig,
+            bb,
+            color: rp.avatarColor,
+            scale,
+            targetPos: new THREE.Vector3(rp.x, rp.y || 0, rp.z),
+            targetRotY: rp.rotationY || 0,
+          };
+          remoteAvatars.set(rp.id, entry);
+        }
+
+        if (entry.color !== rp.avatarColor) {
+          entry.color = rp.avatarColor;
+          entry.rig.jacketMat.color.set(rp.avatarColor);
+        }
+
+        entry.targetPos.set(rp.x, rp.y || 0, rp.z);
+        entry.targetRotY = rp.rotationY || 0;
+
+        const moveDist = entry.group.position.distanceTo(entry.targetPos);
+        if (moveDist > 22) {
+          // Snap instantly on teleports instead of sliding across the map
+          entry.group.position.copy(entry.targetPos);
+          entry.group.rotation.y = entry.targetRotY;
+        } else {
+          const alpha = Math.min(1, 14 * delta);
+          entry.group.position.lerp(entry.targetPos, alpha);
+          entry.group.rotation.y = lerpAngle(entry.group.rotation.y, entry.targetRotY, alpha);
+        }
+
+        const estSpeed = rp.isNpc ? 0 : Math.min(18, moveDist / Math.max(delta, 0.016));
+        applyCharacterPose(
+          entry.rig,
+          estSpeed > 0.35 ? estSpeed : 0,
+          baseSpeed,
+          time,
+          rp.action || 'idle',
+          estSpeed > baseSpeed + 2
+        );
+
+        const activeSpeech =
+          !rp.isNpc && rp.currentEmote && (!rp.emoteExpiresAt || rp.emoteExpiresAt > now)
+            ? rp.currentEmote
+            : undefined;
+        updateCharacterBillboard(entry.bb, rp.displayName, rp.role, !rp.isNpc, activeSpeech);
+
+        const distToLocal = Math.hypot(
+          playerGroup.position.x - entry.group.position.x,
+          playerGroup.position.z - entry.group.position.z
+        );
+        if (distToLocal <= closestDist) {
+          closestDist = distToLocal;
+          nearbyName = rp.displayName;
+          nearbyEmote =
+            rp.currentEmote && (!rp.emoteExpiresAt || rp.emoteExpiresAt > now)
+              ? rp.currentEmote
+              : undefined;
+        }
+      }
+
       if (nearbyName !== lastNearbyRef.current) {
         lastNearbyRef.current = nearbyName;
         setNearbyPlayerName(nearbyName);
@@ -1914,24 +2011,15 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
       window.removeEventListener('keydown',  onKeyDown);
       window.removeEventListener('keyup',    onKeyUp);
       window.removeEventListener('resize',   onResize);
-      scene.traverse(obj => {
-        if ((obj as THREE.Mesh).isMesh) {
-          const m = obj as THREE.Mesh;
-          m.geometry?.dispose();
-          if (Array.isArray(m.material)) m.material.forEach(mat => mat.dispose());
-          else (m.material as THREE.Material)?.dispose();
-        }
-      });
+      remoteAvatars.clear();
+      disposeObjectTree(scene);
       starGeo.dispose(); starMat.dispose();
       dustGeo.dispose(); dustMat.dispose();
-      dustPool.forEach(p => {
-        p.mesh.geometry?.dispose();
-        if (Array.isArray(p.mesh.material)) p.mesh.material.forEach(m => m.dispose());
-        else (p.mesh.material as THREE.Material)?.dispose();
-      });
+      dustPool.forEach(p => disposeObjectTree(p.mesh));
       renderer.dispose();
       if (container.contains(canvas)) container.removeChild(canvas);
       updateAtmosphereRef.current = null;
+      updateLocalJacketRef.current = null;
       if (activeBadgeTimeoutRef.current) clearTimeout(activeBadgeTimeoutRef.current);
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1967,11 +2055,22 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
         waypointDistance={waypointDistance}
         onClearWaypoint={() => setActiveWaypoint(null)}
         playerCoords={playerCoords}
+        livePlayers={livePlayers}
+        connectionMode={connectionMode}
+        onOpenRoleplayDrawer={() => setShowRoleplayDrawer(true)}
+      />
+
+      {/* Live Roleplay Chat & Poses */}
+      <MultiplayerChatOverlay
+        messages={chatMessages}
+        currentAction={currentAction}
+        onSelectAction={handleSelectAction}
+        onSendChat={handleSendChat}
       />
 
       {/* Player speech bubble emote */}
       {playerEmote && playerEmote.expires > Date.now() && (
-        <div className="absolute top-20 left-1/2 -translate-x-1/2 z-30 px-4 py-2 bg-white border-2 border-[#111827] rounded-2xl shadow-[4px_4px_0px_#111827] font-comic text-xl text-[#111827] animate-bounce pointer-events-none">
+        <div className="absolute top-28 left-1/2 -translate-x-1/2 z-30 px-4 py-2 bg-white border-2 border-[#111827] rounded-2xl shadow-[4px_4px_0px_#111827] font-comic text-xl text-[#111827] animate-bounce pointer-events-none">
           {playerEmote.text}
         </div>
       )}
@@ -2003,6 +2102,25 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({ onScoreUpdate }) => {
         activeWaypoint={activeWaypoint}
         onSelectWaypoint={lm => setActiveWaypoint(lm)}
         onTeleportTo={handleTeleportTo}
+      />
+
+      {/* Roleplay Identity, Room & Online Explorer Plaza */}
+      <RoleplayDrawer
+        isOpen={showRoleplayDrawer}
+        onClose={() => setShowRoleplayDrawer(false)}
+        profile={rpProfile}
+        onUpdateProfile={handleUpdateProfile}
+        roomCode={roomCode}
+        onChangeRoom={handleChangeRoom}
+        wsUrl={wsUrl}
+        onSaveWsUrl={handleSaveWsUrl}
+        connectionMode={connectionMode}
+        statusDetail={statusDetail}
+        livePlayers={livePlayers}
+        npcPlayers={npcPlayersRef.current}
+        showNpcs={showNpcs}
+        onToggleNpcs={setShowNpcs}
+        onLocatePlayer={handleLocatePlayer}
       />
     </div>
   );

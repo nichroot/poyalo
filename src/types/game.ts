@@ -14,16 +14,46 @@ export interface CollectibleItem {
   collected: boolean;
 }
 
+export type RoleplayAction = 'idle' | 'wave' | 'sit' | 'dance';
+
+export type MultiplayerConnectionMode =
+  | 'connecting'
+  | 'live-ws'
+  | 'local-tabs'
+  | 'solo-offline';
+
+export interface RoleplayProfile {
+  id: string;
+  displayName: string;
+  role: string;
+  avatarColor: string;
+}
+
 export interface RemotePlayer {
   id: string;
   displayName: string;
+  role?: string;
   avatarColor: string;
+  action?: RoleplayAction;
+  scale?: number;
+  isNpc?: boolean;
   x: number;
   y: number;
   z: number;
   rotationY: number;
   currentEmote?: string;
   emoteExpiresAt?: number;
+}
+
+export interface ChatMessage {
+  id: string;
+  senderId: string;
+  senderName: string;
+  role?: string;
+  avatarColor: string;
+  text: string;
+  timestamp: number;
+  isSystem?: boolean;
 }
 
 export interface PlayerStats {

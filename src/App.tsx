@@ -46,6 +46,8 @@ export const App: React.FC = () => {
     if (typeof window !== 'undefined') {
       const parsed = hashToTab(window.location.hash);
       if (parsed) return parsed;
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('room')) return 'game';
     }
     return 'planner';
   });

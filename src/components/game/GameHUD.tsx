@@ -1,16 +1,22 @@
 import React, { useState } from 'react';
-import { 
-  X, 
-  Sun, 
-  Sunset, 
-  Moon, 
-  Zap, 
-  ArrowUp, 
-  Search, 
-  Compass, 
-  Smile
+import {
+  X,
+  Sun,
+  Sunset,
+  Moon,
+  Zap,
+  ArrowUp,
+  Search,
+  Compass,
+  Smile,
+  Users
 } from 'lucide-react';
-import { CollectibleItem, TravelEmote } from '../../types/game';
+import {
+  CollectibleItem,
+  MultiplayerConnectionMode,
+  RemotePlayer,
+  TravelEmote
+} from '../../types/game';
 import { WorldLandmark, WORLD_LANDMARKS } from '../../data/worldLandmarks';
 
 interface GameHUDProps {
@@ -32,6 +38,9 @@ interface GameHUDProps {
   waypointDistance?: number;
   onClearWaypoint?: () => void;
   playerCoords?: { x: number; z: number };
+  livePlayers?: RemotePlayer[];
+  connectionMode?: MultiplayerConnectionMode;
+  onOpenRoleplayDrawer?: () => void;
 }
 
 const GameHUDComponent: React.FC<GameHUDProps> = ({
@@ -52,7 +61,10 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
   activeWaypoint,
   waypointDistance,
   onClearWaypoint,
-  playerCoords = { x: 0, z: 0 }
+  playerCoords = { x: 0, z: 0 },
+  livePlayers = [],
+  connectionMode = 'local-tabs',
+  onOpenRoleplayDrawer
 }) => {
   const [showEmotePicker, setShowEmotePicker] = useState(false);
 
@@ -141,6 +153,30 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
             </div>
           )}
         </div>
+
+        {/* Live Multiplayer & Roleplay Plaza Trigger */}
+        {onOpenRoleplayDrawer && (
+          <button
+            type="button"
+            onClick={onOpenRoleplayDrawer}
+            title="Roleplay Plaza, Room Invite & Online Players"
+            className="h-7 sm:h-8 px-2 bg-white hover:bg-emerald-50 border-2 border-[#111827] rounded-xl shadow-[2px_2px_0px_#111827] flex items-center gap-1 font-mono font-black text-[10px] sm:text-[11px] text-[#111827] active:translate-x-0.5 active:translate-y-0.5 transition-transform"
+          >
+            <span
+              className={`w-2 h-2 rounded-full border border-[#111827] ${
+                connectionMode === 'live-ws'
+                  ? 'bg-[#10B981] animate-pulse'
+                  : connectionMode === 'connecting'
+                  ? 'bg-[#FBBF24] animate-pulse'
+                  : connectionMode === 'solo-offline'
+                  ? 'bg-gray-400'
+                  : 'bg-[#38BDF8]'
+              }`}
+            />
+            <Users className="w-3 h-3 text-[#1B3FFF]" />
+            <span>{livePlayers.length + 1}</span>
+          </button>
+        )}
       </div>
 
       {/* Top Right: Places Search & Atmosphere Switcher */}
@@ -270,6 +306,20 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
           />
         )}
 
+        {/* Live Remote Players on Radar */}
+        {livePlayers.map((rp) => (
+          <div
+            key={rp.id}
+            className="absolute w-2 h-2 rounded-full border border-[#111827] pointer-events-none"
+            style={{
+              left: `${getRadarX(rp.x)}%`,
+              top: `${getRadarY(rp.z)}%`,
+              backgroundColor: rp.avatarColor || '#10B981',
+              transform: 'translate(-50%, -50%)'
+            }}
+          />
+        ))}
+
         {/* Player Position Dot */}
         <div 
           className="absolute w-2 h-2 sm:w-2.5 sm:h-2.5 bg-[#1B3FFF] rounded-full border border-white shadow-sm ring-1 sm:ring-2 ring-[#1B3FFF]/40 pointer-events-none"
@@ -281,8 +331,8 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
         />
       </div>
 
-      {/* DEDICATED NOTIFICATION DECK (Anchored with left-3 right-3 on mobile to PREVENT ANY CUTOFFS!) */}
-      <div className="absolute top-12 sm:top-14 left-3 right-18 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:max-w-md pointer-events-none z-30 flex flex-col items-center gap-1.5 px-1">
+      {/* DEDICATED NOTIFICATION DECK (Anchored with left-3 right-20 on mobile to PREVENT ANY CUTOFFS!) */}
+      <div className="absolute top-12 sm:top-14 left-3 right-20 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:max-w-md pointer-events-none z-30 flex flex-col items-center gap-1.5 px-1">
 
         {/* 1. Active GPS Waypoint Banner */}
         {activeWaypoint && (

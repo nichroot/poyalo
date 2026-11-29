@@ -1,0 +1,249 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { MessageSquare, Send, X } from 'lucide-react';
+import { ChatMessage, RoleplayAction } from '../../types/game';
+
+interface MultiplayerChatOverlayProps {
+  messages: ChatMessage[];
+  currentAction: RoleplayAction;
+  onSelectAction: (action: RoleplayAction) => void;
+  onSendChat: (text: string) => void;
+}
+
+const RP_PROMPTS = [
+  'Meet at Al Qasba! 🌊',
+  'Anyone for Karak tea? ☕',
+  'Let’s explore the Creek! ⛵',
+  'Check out this view! 📸',
+];
+
+export const MultiplayerChatOverlay: React.FC<MultiplayerChatOverlayProps> = ({
+  messages,
+  currentAction,
+  onSelectAction,
+  onSendChat,
+}) => {
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [poseMenuOpen, setPoseMenuOpen] = useState(false);
+  const [chatLogOpen, setChatLogOpen] = useState(false);
+  const [draft, setDraft] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (composerOpen) {
+      setTimeout(() => inputRef.current?.focus(), 40);
+    }
+  }, [composerOpen]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = draft.trim();
+    if (!text) return;
+    onSendChat(text);
+    setDraft('');
+    setComposerOpen(false);
+  };
+
+  const recentMessages = messages.slice(-4);
+  const unreadPreview = !chatLogOpen && recentMessages.length > 0 ? recentMessages[recentMessages.length - 1] : null;
+
+  const actionIcon =
+    currentAction === 'sit'
+      ? '🪑'
+      : currentAction === 'wave'
+      ? '👋'
+      : currentAction === 'dance'
+      ? '🕺'
+      : '🎭';
+
+  return (
+    <>
+      {/* Top-Anchored Comic Chat Composer (safe from mobile virtual keyboard cutoff) */}
+      {composerOpen && (
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 w-[92%] max-w-sm z-40 pointer-events-auto">
+          <form
+            onSubmit={handleSubmit}
+            className="bg-[#FDFBF7] border-[2.5px] border-[#111827] rounded-2xl shadow-[4px_4px_0px_#111827] p-2.5 flex flex-col gap-2"
+          >
+            <div className="flex items-center gap-1.5">
+              <input
+                ref={inputRef}
+                type="text"
+                maxLength={120}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setComposerOpen(false);
+                }}
+                placeholder="Say something to everyone..."
+                className="flex-1 min-w-0 px-3 py-2 bg-white border-2 border-[#111827] rounded-xl font-mono font-bold text-xs text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#1B3FFF]"
+              />
+              <button
+                type="submit"
+                className="w-10 h-10 bg-[#1B3FFF] hover:bg-blue-700 text-white border-2 border-[#111827] rounded-xl shadow-[2px_2px_0px_#111827] flex items-center justify-center flex-shrink-0"
+                aria-label="Send message"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setComposerOpen(false)}
+                className="w-10 h-10 bg-white hover:bg-red-50 text-[#111827] border-2 border-[#111827] rounded-xl shadow-[2px_2px_0px_#111827] flex items-center justify-center flex-shrink-0"
+                aria-label="Close chat box"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex gap-1 overflow-x-auto pb-0.5">
+              <button
+                type="button"
+                onClick={() => setChatLogOpen((v) => !v)}
+                className={`px-2 py-1 border border-[#111827] rounded-lg font-mono font-black text-[10px] whitespace-nowrap flex-shrink-0 ${
+                  chatLogOpen ? 'bg-[#111827] text-white' : 'bg-[#FEF3C7] hover:bg-[#FBBF24]'
+                }`}
+              >
+                📜 Log ({messages.length})
+              </button>
+              {RP_PROMPTS.map((qp) => (
+                <button
+                  key={qp}
+                  type="button"
+                  onClick={() => {
+                    onSendChat(qp);
+                    setComposerOpen(false);
+                  }}
+                  className="px-2 py-1 bg-white hover:bg-[#FBBF24] border border-[#111827] rounded-lg font-mono font-bold text-[10px] whitespace-nowrap flex-shrink-0"
+                >
+                  {qp}
+                </button>
+              ))}
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Bottom Center Roleplay Controls (Fits cleanly in 375px center gap between Joystick & Jump) */}
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5 pointer-events-auto">
+        {chatLogOpen && !poseMenuOpen && (
+          <div className="w-[175px] sm:w-64 bg-[#FDFBF7]/95 border-2 border-[#111827] rounded-xl shadow-[3px_3px_0px_#111827] p-2 flex flex-col gap-1">
+            <div className="flex items-center justify-between border-b border-[#111827]/20 pb-0.5">
+              <span className="font-display font-black text-[9px] sm:text-[10px] uppercase text-[#111827]">
+                💬 World Log
+              </span>
+              <button
+                type="button"
+                onClick={() => setChatLogOpen(false)}
+                className="text-gray-600 hover:text-black p-0.5"
+                aria-label="Close chat log"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+            <div className="flex flex-col gap-1 max-h-24 overflow-y-auto">
+              {messages.length === 0 ? (
+                <span className="text-[9px] font-mono text-gray-500">Say Marhaba! 👋</span>
+              ) : (
+                messages.slice(-8).map((m) => (
+                  <div key={m.id} className="text-[9.5px] font-mono leading-snug break-words">
+                    {m.isSystem ? (
+                      <span className="text-gray-500 italic">✦ {m.text}</span>
+                    ) : (
+                      <>
+                        <span className="font-black mr-1" style={{ color: m.avatarColor || '#1B3FFF' }}>
+                          {m.senderName}:
+                        </span>
+                        <span className="text-[#111827]">{m.text}</span>
+                      </>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {!chatLogOpen && !poseMenuOpen && unreadPreview && (
+          <button
+            type="button"
+            onClick={() => setChatLogOpen(true)}
+            className="max-w-[160px] sm:max-w-xs px-2 py-0.5 bg-white/95 hover:bg-white border-2 border-[#111827] rounded-xl shadow-[2px_2px_0px_#111827] text-[9.5px] font-mono truncate"
+            title="Expand chat history"
+          >
+            {unreadPreview.isSystem ? (
+              <span className="text-gray-600 italic">✦ {unreadPreview.text}</span>
+            ) : (
+              <>
+                <span className="font-black mr-1" style={{ color: unreadPreview.avatarColor || '#1B3FFF' }}>
+                  {unreadPreview.senderName}:
+                </span>
+                <span className="text-[#111827]">{unreadPreview.text}</span>
+              </>
+            )}
+          </button>
+        )}
+
+        {poseMenuOpen && (
+          <div className="bg-white border-2 border-[#111827] p-1 rounded-2xl shadow-[3px_3px_0px_#111827] flex items-center gap-1">
+            {(
+              [
+                { id: 'wave', label: '👋 Wave' },
+                { id: 'sit', label: '🪑 Sit' },
+                { id: 'dance', label: '🕺 Dance' },
+              ] as const
+            ).map((pose) => {
+              const active = currentAction === pose.id;
+              return (
+                <button
+                  key={pose.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectAction(active ? 'idle' : pose.id);
+                    setPoseMenuOpen(false);
+                  }}
+                  className={`px-2 py-1.5 rounded-xl font-mono font-black text-[10px] border border-[#111827] whitespace-nowrap ${
+                    active ? 'bg-[#FBBF24] text-[#111827]' : 'bg-[#FDFBF7] hover:bg-amber-50'
+                  }`}
+                >
+                  {pose.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setComposerOpen((o) => !o);
+              setPoseMenuOpen(false);
+            }}
+            title="World Roleplay Chat"
+            className={`h-11 px-3 rounded-full border-[2.5px] border-[#111827] shadow-[2.5px_2.5px_0px_#111827] flex items-center gap-1 font-display font-black text-[11px] uppercase active:scale-95 transition-transform ${
+              composerOpen ? 'bg-[#1B3FFF] text-white' : 'bg-white hover:bg-blue-50 text-[#111827]'
+            }`}
+          >
+            <MessageSquare className="w-3.5 h-3.5 stroke-[2.5]" />
+            <span>CHAT</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setPoseMenuOpen((o) => !o);
+              setComposerOpen(false);
+            }}
+            onDoubleClick={() => setChatLogOpen((o) => !o)}
+            title="Roleplay Poses (Wave, Sit, Dance)"
+            className={`w-11 h-11 rounded-full border-[2.5px] border-[#111827] shadow-[2.5px_2.5px_0px_#111827] flex items-center justify-center text-base active:scale-95 transition-transform ${
+              currentAction !== 'idle' || poseMenuOpen
+                ? 'bg-[#FF5722] text-white'
+                : 'bg-white hover:bg-amber-50 text-[#111827]'
+            }`}
+          >
+            <span>{actionIcon}</span>
+          </button>
+        </div>
+      </div>
+    </>
+  );
+};
