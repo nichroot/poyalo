@@ -895,7 +895,24 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
     };
     soukGroup.add(createStall(-10, 24, awningMats[0]), createStall(-4, 24, awningMats[1]),
                   createStall(-10, 32, awningMats[2]), createStall(-4, 32, awningMats[3]));
-    const archTop = new THREE.Mesh(new THREE.BoxGeometry(8, 0.8, 1.2), sharedWoodMat); archTop.position.set(-7, 3.8, 19); soukGroup.add(archTop);
+    // Grounded Spice & Gold Souk Entrance Archway (twin anchored pillars + lintel + gold cornice)
+    const archTop = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.8, 1.2), sharedWoodMat);
+    archTop.position.set(-7, 3.8, 19);
+    archTop.castShadow = true;
+    const archCornice = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.22, 1.4), sharedGoldMat);
+    archCornice.position.set(-7, 4.3, 19);
+    soukGroup.add(archTop, archCornice);
+    for (const ax of [-10.8, -3.2]) {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.65, 3.8, 0.9), sharedWoodMat);
+      pillar.position.set(ax, 1.9, 19);
+      pillar.castShadow = true;
+      pillar.receiveShadow = true;
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.35, 1.15), sharedBuildingMat);
+      plinth.position.set(ax, 0.175, 19);
+      const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), lanternGlowMat);
+      lantern.position.set(ax, 3.15, 19.62);
+      soukGroup.add(pillar, plinth, lantern);
+    }
     scene.add(soukGroup);
 
     // g) BEDOUIN DESERT CAMP (100% Grounded Authentic Desert Majlis at x: -48, z: -55)
