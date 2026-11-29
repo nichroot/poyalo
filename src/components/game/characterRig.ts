@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { RoleplayAction } from '../../types/game';
+import aadhuFaceUrl from '../../assets/faces/aadhu.png';
+import momoFaceUrl from '../../assets/faces/momo.png';
+import senjuFaceUrl from '../../assets/faces/senju.png';
 
-export type CharacterVariant = 'aadhu' | 'momo';
+export type CharacterVariant = 'aadhu' | 'momo' | 'senju';
 
 export interface CharacterRig {
   rg: THREE.Group;
@@ -19,63 +22,100 @@ export interface CharacterBillboard {
   lastSignature: string;
 }
 
+const faceTextureLoader = new THREE.TextureLoader();
+
 /**
- * Adds simple comic eyes, brows/cheeks, and smile to a low-poly character head.
+ * Wraps a real photo face texture cleanly onto a curved front spherical cap over the 3D head
+ * so characters remain unmistakably recognizable from front & three-quarter angles day or night.
  */
-function addComicFace(
+function addPastedPhotoFace(
   rg: THREE.Group,
-  options: {
-    skinMat: THREE.MeshLambertMaterial;
-    hairMat: THREE.MeshLambertMaterial;
-    toothSmile?: boolean;
-    rosyCheeks?: boolean;
-  }
+  skinMat: THREE.MeshLambertMaterial,
+  faceUrl: string,
+  headRadius = 0.34,
+  headY = 1.94
 ): void {
-  const darkMat = new THREE.MeshLambertMaterial({ color: '#111827' });
-  const whiteMat = new THREE.MeshLambertMaterial({ color: '#FFFFFF' });
-
-  // Head
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 14), options.skinMat);
-  head.position.y = 1.94;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(headRadius, 18, 14), skinMat);
+  head.position.y = headY;
   head.castShadow = true;
-  rg.add(head);
 
-  // Expressive Eyes + Catchlights
-  for (const sx of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), darkMat);
-    eye.position.set(sx * 0.11, 1.97, 0.295);
-    const shine = new THREE.Mesh(new THREE.SphereGeometry(0.015, 6, 6), whiteMat);
-    shine.position.set(sx * 0.11 + 0.014, 1.985, 0.328);
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.022, 0.025), options.hairMat);
-    brow.position.set(sx * 0.11, 2.04, 0.295);
-    brow.rotation.z = sx * -0.06;
-    rg.add(eye, shine, brow);
-  }
+  const faceTex = faceTextureLoader.load(faceUrl);
+  faceTex.colorSpace = THREE.SRGBColorSpace;
+  faceTex.needsUpdate = true;
 
-  // Cheerful smile
-  if (options.toothSmile) {
-    const smileBg = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.055, 0.03), darkMat);
-    smileBg.position.set(0, 1.84, 0.295);
-    const teeth = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.035, 0.034), whiteMat);
-    teeth.position.set(0, 1.845, 0.298);
-    rg.add(smileBg, teeth);
-  } else {
-    const mouthMat = new THREE.MeshLambertMaterial({ color: '#991B1B' });
-    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.016, 6, 10, Math.PI), mouthMat);
-    smile.rotation.z = Math.PI;
-    smile.position.set(0, 1.86, 0.298);
-    rg.add(smile);
-  }
+  const faceMat = new THREE.MeshLambertMaterial({
+    map: faceTex,
+    emissive: '#FFFFFF',
+    emissiveMap: faceTex,
+    emissiveIntensity: 0.55,
+    transparent: true,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+  });
 
-  if (options.rosyCheeks) {
-    const cheekMat = new THREE.MeshLambertMaterial({ color: '#FDA4AF' });
-    for (const sx of [-1, 1]) {
-      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), cheekMat);
-      cheek.scale.set(1.2, 0.75, 0.5);
-      cheek.position.set(sx * 0.18, 1.89, 0.255);
-      rg.add(cheek);
-    }
+  const facePatch = new THREE.Mesh(
+    new THREE.SphereGeometry(
+      headRadius + 0.008,
+      22,
+      16,
+      Math.PI * 0.21,
+      Math.PI * 0.58,
+      Math.PI * 0.20,
+      Math.PI * 0.60
+    ),
+    faceMat
+  );
+  facePatch.position.y = headY;
+
+  rg.add(head, facePatch);
+}
+
+/**
+ * Generates Senju's charcoal "CTRL / ALT / DEL - DELETE NEGATIVITY" T-shirt chest texture.
+ */
+function createCtrlAltDelShirtTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#403B3E';
+    ctx.fillRect(0, 0, 256, 256);
+
+    const drawStripedBand = (y: number, h: number, color: string, label: string, sub: string) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(28, y, 200, h);
+      ctx.clip();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 4;
+      for (let x = -40; x < 280; x += 9) {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 28, y + h);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = '#18181B';
+      ctx.font = 'bold 28px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, 128, y + h / 2);
+
+      ctx.fillStyle = '#E5E7EB';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText(sub, 128, y + h + 12);
+    };
+
+    drawStripedBand(32, 42, '#D99B66', 'C  T  R  L', 'ALTER YOURSELF');
+    drawStripedBand(98, 42, '#EA580C', 'A  L  T', 'ALTER YOUR THINKING');
+    drawStripedBand(164, 42, '#F3F4F6', 'D  E  L', 'DELETE NEGATIVITY');
   }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 /**
@@ -92,7 +132,7 @@ export function createCharacterRig(
     const rg = new THREE.Group();
     const jacketMat = new THREE.MeshLambertMaterial({ color: '#EF4444' }); // Red t-shirt
     const printMat = new THREE.MeshLambertMaterial({ color: '#6366F1' });  // Chest graphic print
-    const skinMat = new THREE.MeshLambertMaterial({ color: '#F3C6A5' });
+    const skinMat = new THREE.MeshLambertMaterial({ color: '#E2B9A1' });
     const shortsMat = new THREE.MeshLambertMaterial({ color: '#CBD5E1' }); // Grey shorts
     const hairMat = new THREE.MeshLambertMaterial({ color: '#18181B' });
     const orangeMat = new THREE.MeshLambertMaterial({ color: '#F97316' });
@@ -150,50 +190,48 @@ export function createCharacterRig(
     const rArmG = makeKidArm(-0.45);
     rg.add(lArmG, rArmG);
 
-    // Signature orange & blue motorbike umbrella held in right hand
+    // Signature orange & blue motorbike umbrella held HIGH & tilted back so Aadhu's face stays 100% visible
     const umbrellaG = new THREE.Group();
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.65, 6), handleMat);
-    pole.position.y = 0.48;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 2.05, 6), handleMat);
+    pole.position.y = 0.68;
     const hook = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.025, 6, 10, Math.PI), handleMat);
     hook.rotation.z = Math.PI;
     hook.position.set(-0.08, -0.34, 0);
-    // Alternating 8-panel orange & blue canopy (open wedges + crisp dark center ferrule)
+    // Alternating 8-panel orange & blue canopy raised cleanly above head height
     for (let i = 0; i < 8; i++) {
       const wedge = new THREE.Mesh(
         new THREE.ConeGeometry(0.95, 0.32, 3, 1, false, 0, Math.PI / 4),
         i % 2 === 0 ? orangeMat : blueMat
       );
-      wedge.position.y = 1.25;
+      wedge.position.y = 1.72;
       wedge.rotation.y = (i * Math.PI) / 4;
       wedge.castShadow = true;
       umbrellaG.add(wedge);
     }
     const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.04, 0.14, 6), handleMat);
-    tip.position.y = 1.44;
+    tip.position.y = 1.91;
     umbrellaG.add(pole, hook, tip);
-    umbrellaG.position.set(-0.02, -0.52, 0.14);
-    umbrellaG.rotation.set(0.14, 0, -0.18);
+    umbrellaG.position.set(-0.04, -0.42, -0.10);
+    umbrellaG.rotation.set(-0.42, 0, -0.14);
     rArmG.add(umbrellaG);
 
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.14, 8), skinMat);
     neck.position.y = 1.63;
     rg.add(neck);
 
-    addComicFace(rg, { skinMat, hairMat, rosyCheeks: true });
+    addPastedPhotoFace(rg, skinMat, aadhuFaceUrl, 0.34, 1.94);
 
-    // Neat thick dark hair + front bangs fringe
+    // Back/top hair dome (kept cleanly behind the pasted front face bangs)
     const hairTop = new THREE.Mesh(
-      new THREE.SphereGeometry(0.345, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
+      new THREE.SphereGeometry(0.352, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.54),
       hairMat
     );
-    hairTop.position.set(0, 1.97, -0.02);
-    hairTop.rotation.x = -0.18;
+    hairTop.position.set(0, 1.96, -0.05);
+    hairTop.rotation.x = -0.35;
     hairTop.castShadow = true;
-    const bangs = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.12, 0.14), hairMat);
-    bangs.position.set(0, 2.13, 0.25);
-    bangs.rotation.x = 0.25;
-    rg.add(hairTop, bangs);
+    rg.add(hairTop);
 
+    rg.userData.customVariant = 'aadhu';
     return { rg, lArmG, rArmG, lLegG, rLegG, jacketMat };
   }
 
@@ -201,7 +239,7 @@ export function createCharacterRig(
     const rg = new THREE.Group();
     const jacketMat = new THREE.MeshLambertMaterial({ color: '#93C5FD' }); // Light ice-blue tee
     const accentMat = new THREE.MeshLambertMaterial({ color: '#1E293B' }); // Dark "1973" sleeve/chest print
-    const skinMat = new THREE.MeshLambertMaterial({ color: '#E2AF86' });
+    const skinMat = new THREE.MeshLambertMaterial({ color: '#D6A684' });
     const pantsMat = new THREE.MeshLambertMaterial({ color: '#111827' });  // Black jeans
     const shoesMat = new THREE.MeshLambertMaterial({ color: '#1F2937' });
     const soleMat = new THREE.MeshLambertMaterial({ color: '#F8FAFC' });
@@ -267,18 +305,120 @@ export function createCharacterRig(
     neck.position.y = 1.68;
     rg.add(neck);
 
-    addComicFace(rg, { skinMat, hairMat, toothSmile: true });
+    addPastedPhotoFace(rg, skinMat, momoFaceUrl, 0.34, 1.94);
 
-    // Tight close-cropped buzzcut cap
+    // Tight close-cropped buzzcut cap around top/back skull
     const buzzCap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.332, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.48),
+      new THREE.SphereGeometry(0.35, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.50),
       hairMat
     );
-    buzzCap.position.set(0, 1.955, -0.025);
-    buzzCap.rotation.x = -0.22;
+    buzzCap.position.set(0, 1.955, -0.04);
+    buzzCap.rotation.x = -0.32;
     buzzCap.castShadow = true;
     rg.add(buzzCap);
 
+    rg.userData.customVariant = 'momo';
+    return { rg, lArmG, rArmG, lLegG, rLegG, jacketMat };
+  }
+
+  if (variant === 'senju') {
+    const rg = new THREE.Group();
+    const jacketMat = new THREE.MeshLambertMaterial({ color: '#403B3E' }); // Charcoal tee
+    const skinMat = new THREE.MeshLambertMaterial({ color: '#CFA088' });
+    const pantsMat = new THREE.MeshLambertMaterial({ color: '#3F505B' });  // Slate-teal joggers
+    const stripeMat = new THREE.MeshLambertMaterial({ color: '#1E293B' });
+    const hairMat = new THREE.MeshLambertMaterial({ color: '#1C191C' });
+    const phoneMat = new THREE.MeshLambertMaterial({ color: '#06B6D4' });  // Cyan smartphone case
+    const cordMat = new THREE.MeshLambertMaterial({ color: '#0F172A' });
+
+    const makeLeg = (xOffset: number) => {
+      const legGroup = new THREE.Group();
+      legGroup.position.set(xOffset, 0.84, 0);
+
+      const pantsMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.105, 0.68, 8), pantsMat);
+      pantsMesh.position.y = -0.34;
+      pantsMesh.castShadow = true;
+
+      const sideStripe = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.62, 0.08), stripeMat);
+      sideStripe.position.set(xOffset > 0 ? 0.12 : -0.12, -0.34, 0);
+
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.12, 0.31), cordMat);
+      shoe.position.set(0, -0.74, 0.05);
+      shoe.castShadow = true;
+
+      legGroup.add(pantsMesh, sideStripe, shoe);
+      return legGroup;
+    };
+
+    const lLegG = makeLeg(0.20);
+    const rLegG = makeLeg(-0.20);
+    rg.add(lLegG, rLegG);
+
+    const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.35, 0.18, 10), pantsMat);
+    hips.position.y = 0.86;
+    hips.castShadow = true;
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.36, 0.72, 10), jacketMat);
+    torso.position.y = 1.32;
+    torso.castShadow = true;
+
+    // Exact "CTRL / ALT / DEL" diagonal stripe graphic front panel on chest
+    const shirtTex = createCtrlAltDelShirtTexture();
+    const chestPanel = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.46, 0.48),
+      new THREE.MeshBasicMaterial({ map: shirtTex })
+    );
+    chestPanel.position.set(0, 1.33, 0.378);
+
+    // Subtle wired earphone cord draped toward torso pocket
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.56, 6), cordMat);
+    cord.position.set(-0.18, 1.38, 0.36);
+    cord.rotation.z = 0.25;
+
+    rg.add(hips, torso, chestPanel, cord);
+
+    const makeArm = (xOffset: number, withPhone: boolean) => {
+      const armGroup = new THREE.Group();
+      armGroup.position.set(xOffset, 1.54, 0);
+      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.105, 0.28, 8), jacketMat);
+      sleeve.position.y = -0.14;
+      sleeve.castShadow = true;
+      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.07, 0.46, 8), skinMat);
+      forearm.position.y = -0.45;
+      forearm.castShadow = true;
+      armGroup.add(sleeve, forearm);
+
+      if (withPhone) {
+        const phone = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.28, 0.03), phoneMat);
+        phone.position.set(0.04, -0.66, 0.06);
+        phone.rotation.set(0.15, -0.2, 0);
+        const camBump = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.036), cordMat);
+        camBump.position.set(0.01, -0.58, 0.062);
+        armGroup.add(phone, camBump);
+      }
+      return armGroup;
+    };
+
+    const lArmG = makeArm(0.47, false);
+    const rArmG = makeArm(-0.47, true);
+    rg.add(lArmG, rArmG);
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.135, 0.15, 8), skinMat);
+    neck.position.y = 1.72;
+    rg.add(neck);
+
+    addPastedPhotoFace(rg, skinMat, senjuFaceUrl, 0.34, 1.98);
+
+    // Sculpted short dark crop hair framing the pasted face
+    const hairTop = new THREE.Mesh(
+      new THREE.SphereGeometry(0.354, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.54),
+      hairMat
+    );
+    hairTop.position.set(0, 2.005, -0.04);
+    hairTop.rotation.x = -0.32;
+    hairTop.castShadow = true;
+    rg.add(hairTop);
+
+    rg.userData.customVariant = 'senju';
     return { rg, lArmG, rArmG, lLegG, rLegG, jacketMat };
   }
 
@@ -637,27 +777,38 @@ export function applyCharacterPose(
 
   // Idle breathing
   rig.rg.position.y = Math.sin(time * 2.2) * 0.02;
-  rig.lArmG.rotation.x = 0;
-  rig.rArmG.rotation.x = 0;
-  rig.lArmG.rotation.z = 0;
-  rig.rArmG.rotation.z = 0;
+  if (rig.rg.userData?.customVariant === 'senju') {
+    // Iconic mirror-selfie stance: right hand raised holding phone, left hand resting on hip
+    rig.rArmG.rotation.x = -0.95;
+    rig.rArmG.rotation.z = 0.24;
+    rig.lArmG.rotation.x = 0.16;
+    rig.lArmG.rotation.z = 0.38;
+  } else {
+    rig.lArmG.rotation.x = 0;
+    rig.rArmG.rotation.x = 0;
+    rig.lArmG.rotation.z = 0;
+    rig.rArmG.rotation.z = 0;
+  }
   rig.lLegG.rotation.x = 0;
   rig.rLegG.rotation.x = 0;
 }
 
 /**
- * Traverses an Object3D subtree and disposes all geometries, materials, and Sprite textures.
+ * Traverses an Object3D subtree and disposes all geometries, materials, and textures.
  */
 export function disposeObjectTree(root: THREE.Object3D): void {
   root.traverse((obj) => {
     if ((obj as THREE.Mesh).isMesh) {
       const m = obj as THREE.Mesh;
       m.geometry?.dispose();
-      if (Array.isArray(m.material)) {
-        m.material.forEach((mat) => mat.dispose());
-      } else {
-        (m.material as THREE.Material)?.dispose();
-      }
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      mats.forEach((mat) => {
+        if (!mat) return;
+        const std = mat as THREE.MeshLambertMaterial;
+        std.map?.dispose();
+        std.emissiveMap?.dispose();
+        mat.dispose();
+      });
     } else if ((obj as THREE.Sprite).isSprite) {
       const s = obj as THREE.Sprite;
       const mat = s.material as THREE.SpriteMaterial;

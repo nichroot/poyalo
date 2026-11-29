@@ -225,11 +225,12 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
     { id: 'usr_fatima', displayName: 'Fatima',  role: 'Spice Guide',  avatarColor: '#FF5722', isNpc: true, x:  -7.0, y: 0.0,  z:  28.0, rotationY: -1.5, currentEmote: 'The fragrant spices smell amazing! 🧄' },
     { id: 'usr_alex',   displayName: 'Alex',    role: 'Traveler',     avatarColor: '#10B981', isNpc: true, x:  26.0, y: 3.6,  z:   2.0, rotationY: -1.5, currentEmote: 'Crossing the Creek! 🌉' },
     { id: 'usr_zayn',   displayName: 'Zayn',    role: 'Local',        avatarColor: '#EC4899', isNpc: true, x:  44.0, y: 0.0,  z: -31.0, rotationY: -0.8, currentEmote: 'So peaceful by the fountain ⛲' },
-    { id: 'usr_aadhu',  displayName: 'Aadhu',   role: 'Runner',       avatarColor: '#EF4444', customVariant: 'aadhu', isNpc: true, x: -31.2, y: 0.2,  z:  57.6, rotationY:  0.95, scale: 0.72, currentEmote: 'Bro Momo, why is Neychor literally the best food?! 🤔🍚' },
-    { id: 'usr_momo',   displayName: 'Momo',    role: 'Local',        avatarColor: '#93C5FD', customVariant: 'momo',  isNpc: true, x: -29.0, y: 0.2,  z:  57.6, rotationY: -0.95, scale: 1.00, currentEmote: 'Idk man, don’t ask… Neychor just IS the best! 😎🧈' },
+    { id: 'usr_aadhu',  displayName: 'Aadhu',   role: 'Runner',       avatarColor: '#EF4444', customVariant: 'aadhu', isNpc: true, x: -29.8, y: 0.2,  z:  57.6, rotationY:  0.75, scale: 0.72, currentEmote: 'Bro Momo, why is Neychor literally the best food?! 🤔🍚' },
+    { id: 'usr_momo',   displayName: 'Momo',    role: 'Local',        avatarColor: '#93C5FD', customVariant: 'momo',  isNpc: true, x: -27.6, y: 0.2,  z:  57.6, rotationY: -0.75, scale: 1.00, currentEmote: 'Idk man, don’t ask… Neychor just IS the best! 😎🧈' },
     { id: 'usr_karim',  displayName: 'Karim',   role: 'Karak Master', avatarColor: '#EF4444', isNpc: true, x:  82.5, y: 0.0,  z:  10.5, rotationY: -1.1, currentEmote: 'Fresh saffron Karak & sea breeze! ☕' },
     { id: 'usr_nova',   displayName: 'Nova',    role: 'Sky Pilot',    avatarColor: '#06B6D4', isNpc: true, x:   4.0, y: 0.0,  z: -90.0, rotationY:  0.2, currentEmote: 'Holo-Deck views are unreal from up top! 🛸' },
     { id: 'usr_layla',  displayName: 'Layla',   role: 'Historian',    avatarColor: '#B45309', isNpc: true, x: -79.5, y: 0.15, z:  34.0, rotationY:  1.4, currentEmote: 'Welcome to Al Reef courtyard! 🧭' },
+    { id: 'usr_senju',  displayName: 'Senju',   role: 'MDX Student',  avatarColor: '#403B3E', customVariant: 'senju', isNpc: true, x:  66.0, y: 0.1,  z: -58.5, rotationY:  0.0, scale: 1.04, currentEmote: 'Yo welcome to MDX Dubai! Delete negativity & grab Karak! 📱😎' },
   ]);
   const livePlayersRef = useRef<RemotePlayer[]>([]);
   const showNpcsRef = useRef<boolean>(true);
@@ -455,8 +456,10 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
     lanternEast.position.set(86, 5.0, 12);
     const lanternWest   = new THREE.PointLight('#FBBF24', 0, 34);
     lanternWest.position.set(-88, 6.0, 32);
+    const lanternMdx    = new THREE.PointLight('#F87171', 0, 28);
+    lanternMdx.position.set(66, 5.2, -59.5);
     const lanternGlowMat = new THREE.MeshBasicMaterial({ color: '#FEF3C7' });
-    scene.add(lanternBridge, lanternBurj, lanternSouk, lanternCamp, lanternEast, lanternWest);
+    scene.add(lanternBridge, lanternBurj, lanternSouk, lanternCamp, lanternEast, lanternWest, lanternMdx);
 
     // Star field — only visible at night
     const starGeo = new THREE.BufferGeometry();
@@ -509,6 +512,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
         lanternBridge.intensity = 1.2; lanternBurj.intensity = 0.8;
         lanternSouk.intensity   = 1.0; lanternCamp.intensity = 1.5;
         lanternEast.intensity   = 1.8; lanternWest.intensity = 1.8;
+        lanternMdx.intensity    = 1.6;
         lanternGlowMat.color.set('#FBBF24');
         starMat.opacity = 0;
         cloudMat.color.set('#FDBA74');
@@ -523,6 +527,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
         lanternBridge.intensity = 2.8; lanternBurj.intensity = 3.5;
         lanternSouk.intensity   = 3.0; lanternCamp.intensity = 3.2;
         lanternEast.intensity   = 3.2; lanternWest.intensity = 3.2;
+        lanternMdx.intensity    = 3.0;
         lanternGlowMat.color.set('#FDE047');
         starMat.opacity = 1;
         cloudsGroup.visible = false; sunOrb.visible = false;
@@ -534,6 +539,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
         lanternBridge.intensity = 0; lanternBurj.intensity = 0;
         lanternSouk.intensity   = 0; lanternCamp.intensity = 0;
         lanternEast.intensity   = 0; lanternWest.intensity = 0;
+        lanternMdx.intensity    = 0;
         lanternGlowMat.color.set('#FEF3C7');
         starMat.opacity = 0;
         cloudMat.color.set('#FFFFFF');
@@ -640,7 +646,10 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       createRoad(36,  8,  62,   6),
       createRoad(30,  8, -63,  48),
       createRoad( 8, 22, -73,  40),
-      createRoad(12,  8, -76,  32)
+      createRoad(12,  8, -76,  32),
+      // Knowledge Park Boulevard spur leading to Middlesex University Dubai
+      createRoad(36,  8,  52, -48),
+      createRoad(10, 12,  66, -50)
     );
 
     // Paved Pedestrian Walkway along Al Qasba Avenue
@@ -1563,6 +1572,109 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
     });
     scene.add(amphiGroup);
 
+    // 13e. MIDDLESEX UNIVERSITY DUBAI CAMPUS (Knowledge Park Block 16 at x: 66, z: -64)
+    const mdxGroup = new THREE.Group();
+    const mdxCrimsonMat = new THREE.MeshLambertMaterial({ color: '#C8102E' });
+    const mdxStoneMat   = new THREE.MeshLambertMaterial({ color: '#E2D4C0' });
+    const mdxGlassMat   = new THREE.MeshLambertMaterial({ color: '#0284C7', emissive: '#0369A1', emissiveIntensity: 0.25 });
+    const mdxDarkMat    = new THREE.MeshLambertMaterial({ color: '#1E293B' });
+
+    // Paved University Plaza & Campus Green Strips
+    const mdxPlaza = new THREE.Mesh(new THREE.BoxGeometry(22, 0.1, 16), sharedWalkwayMat);
+    mdxPlaza.position.set(66, 0.05, -61);
+    mdxPlaza.receiveShadow = true;
+    const mdxLawnL = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.08, 12), sharedParkMat);
+    mdxLawnL.position.set(53.25, 0.04, -61);
+    const mdxLawnR = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.08, 12), sharedParkMat);
+    mdxLawnR.position.set(78.75, 0.04, -61);
+    mdxGroup.add(mdxPlaza, mdxLawnL, mdxLawnR);
+
+    // Main Block 16 Building (x: 57..75, z: -72.5..-63.5)
+    const mdxBody = new THREE.Mesh(new THREE.BoxGeometry(18, 8.4, 9), mdxStoneMat);
+    mdxBody.position.set(66, 4.2, -68);
+    mdxBody.castShadow = true;
+    mdxBody.receiveShadow = true;
+    const mdxCornice = new THREE.Mesh(new THREE.BoxGeometry(18.6, 0.65, 9.6), mdxCrimsonMat);
+    mdxCornice.position.set(66, 8.55, -68);
+    mdxCornice.castShadow = true;
+    mdxGroup.add(mdxBody, mdxCornice);
+
+    // Panoramic Modern Glass Window Bays & Crimson Architectural Fins
+    for (const bx of [59.8, 63.0, 69.0, 72.2]) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.42, 8.4, 0.7), mdxCrimsonMat);
+      fin.position.set(bx, 4.2, -63.3);
+      fin.castShadow = true;
+      mdxGroup.add(fin);
+    }
+    for (const wy of [2.4, 5.6]) {
+      for (const wx of [60.2, 71.8]) {
+        const winBay = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.8, 0.25), mdxGlassMat);
+        winBay.position.set(wx, wy, -63.45);
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(5.1, 2.0, 0.16), mdxDarkMat);
+        frame.position.set(wx, wy, -63.48);
+        mdxGroup.add(frame, winBay);
+      }
+    }
+
+    // Covered Crimson Glass Entrance Portico & Welcome Steps
+    const porticoRoof = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.45, 3.4), mdxCrimsonMat);
+    porticoRoof.position.set(66, 4.15, -62.1);
+    porticoRoof.castShadow = true;
+    const porticoGlass = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.6, 0.25), mdxGlassMat);
+    porticoGlass.position.set(66, 1.9, -63.45);
+    const doorSplit = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.6, 0.32), mdxDarkMat);
+    doorSplit.position.set(66, 1.9, -63.42);
+    const stepBase = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.22, 2.8), mdxStoneMat);
+    stepBase.position.set(66, 0.11, -62.3);
+    mdxGroup.add(porticoRoof, porticoGlass, doorSplit, stepBase);
+    for (const px of [62.8, 69.2]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 4.0, 8), mdxCrimsonMat);
+      col.position.set(px, 2.0, -60.7);
+      col.castShadow = true;
+      mdxGroup.add(col);
+    }
+
+    // Crisp Campus Marquee Signboard ("MIDDLESEX UNIVERSITY DUBAI")
+    const mdxSignCanvas = document.createElement('canvas');
+    mdxSignCanvas.width = 512;
+    mdxSignCanvas.height = 128;
+    const mctx = mdxSignCanvas.getContext('2d');
+    if (mctx) {
+      mctx.fillStyle = '#FFFFFF';
+      mctx.fillRect(0, 0, 512, 128);
+      mctx.fillStyle = '#C8102E';
+      mctx.fillRect(0, 0, 512, 22);
+      mctx.fillRect(0, 114, 512, 14);
+      mctx.fillStyle = '#111827';
+      mctx.font = 'bold 31px sans-serif';
+      mctx.textAlign = 'center';
+      mctx.fillText('MIDDLESEX UNIVERSITY DUBAI', 256, 62);
+      mctx.fillStyle = '#C8102E';
+      mctx.font = 'bold 18px monospace';
+      mctx.fillText('KNOWLEDGE PARK · BLOCK 16', 256, 95);
+    }
+    const mdxSignTex = new THREE.CanvasTexture(mdxSignCanvas);
+    mdxSignTex.colorSpace = THREE.SRGBColorSpace;
+    const mdxSignMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(7.8, 1.65, 0.3),
+      new THREE.MeshBasicMaterial({ map: mdxSignTex })
+    );
+    mdxSignMesh.position.set(66, 6.4, -63.35);
+    mdxGroup.add(mdxSignMesh);
+
+    // Outdoor Student Courtyard Benches & Twin Crimson Flagpoles
+    for (const fx of [59.2, 72.8]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 6.2, 8), sharedSilverMat);
+      pole.position.set(fx, 3.1, -56.5);
+      const banner = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.7, 0.06), mdxCrimsonMat);
+      banner.position.set(fx + 0.6, 5.0, -56.5);
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.45, 0.9), sharedWoodMat);
+      bench.position.set(fx, 0.3, -59.0);
+      bench.castShadow = true;
+      mdxGroup.add(pole, banner, bench);
+    }
+    scene.add(mdxGroup);
+
     // 14. SPEED BOOST PADS (cyan)
     const boostPadDefs = [
       { id: 'bp0', x: -10, z:   0 },
@@ -1634,6 +1746,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       // Jumeirah Beachfront, North Future Blvd & West Oasis Amphitheater Palms
       [74, -4], [74, 22], [86, -8], [86, 26], [88, 40],
       [-8, -76], [8, -76],
+      [57, -56], [75, -56],
       [-76, 22], [-76, 42], [-96, 20], [-96, 44]
     ];
     palmPositions.forEach(([px, pz]) => scene.add(createPalm(px, pz)));
@@ -2041,6 +2154,9 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       { minX:   6.4, maxX:   9.6, minZ: -93.6, maxZ: -90.4, maxY: 12.0 },
       { minX:  -6.5, maxX:  -4.5, minZ: -110.5, maxZ: -108.5, maxY: 4.3 },
       { minX:   4.5, maxX:   6.5, minZ: -110.5, maxZ: -108.5, maxY: 4.3 },
+
+      // Middlesex University Dubai Campus Main Building (Portico Courtyard open at z > -63)
+      { minX:  56.5, maxX:  75.5, minZ: -73.0, maxZ: -63.0 },
     ];
 
     const animate = () => {
@@ -2539,7 +2655,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
           group.position.set(rp.x, rp.y || 0, rp.z);
           group.rotation.y = rp.rotationY || 0;
 
-          const bb = createCharacterBillboard(rp.customVariant === 'aadhu' ? 3.55 : 3.1);
+          const bb = createCharacterBillboard(rp.customVariant === 'aadhu' ? 3.85 : 3.1);
           group.add(bb.sprite);
           scene.add(group);
 

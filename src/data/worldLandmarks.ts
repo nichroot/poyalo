@@ -227,5 +227,17 @@ export const WORLD_LANDMARKS: WorldLandmark[] = [
     color: '#D97706',
     badge: 'COURTYARD PLAZA',
     tags: ['amphitheater', 'heritage', 'courtyard', 'lantern', 'pool', 'theater', 'west']
+  },
+  {
+    id: 'middlesex-university',
+    name: 'Middlesex University Dubai',
+    category: 'iconic',
+    district: 'Dubai Knowledge Park (Block 16)',
+    emoji: '🎓',
+    description: 'Block 16 university campus featuring signature MDX crimson entrance fins, shaded glass atrium portico, campus banners, and student courtyard hangout with Senju.',
+    coords: { x: 66, y: 0.6, z: -60 },
+    color: '#DC2626',
+    badge: 'KNOWLEDGE PARK',
+    tags: ['middlesex', 'university', 'mdx', 'campus', 'college', 'knowledge', 'park', 'senju', 'study']
   }
 ];
