@@ -34,6 +34,7 @@ export interface RemotePlayer {
   displayName: string;
   role?: string;
   avatarColor: string;
+  customVariant?: 'aadhu' | 'momo';
   action?: RoleplayAction;
   scale?: number;
   isNpc?: boolean;

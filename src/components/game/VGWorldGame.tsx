@@ -225,8 +225,8 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
     { id: 'usr_fatima', displayName: 'Fatima',  role: 'Spice Guide',  avatarColor: '#FF5722', isNpc: true, x:  -7.0, y: 0.0,  z:  28.0, rotationY: -1.5, currentEmote: 'The fragrant spices smell amazing! 🧄' },
     { id: 'usr_alex',   displayName: 'Alex',    role: 'Traveler',     avatarColor: '#10B981', isNpc: true, x:  26.0, y: 3.6,  z:   2.0, rotationY: -1.5, currentEmote: 'Crossing the Creek! 🌉' },
     { id: 'usr_zayn',   displayName: 'Zayn',    role: 'Local',        avatarColor: '#EC4899', isNpc: true, x:  44.0, y: 0.0,  z: -31.0, rotationY: -0.8, currentEmote: 'So peaceful by the fountain ⛲' },
-    { id: 'usr_aadhu',  displayName: 'Aadhu',   role: 'Runner',       avatarColor: '#F59E0B', isNpc: true, x: -38.5, y: 0.2,  z:  56.5, rotationY:  0.3, scale: 0.72, currentEmote: 'Race you across the bridge, Momo! 🏃' },
-    { id: 'usr_momo',   displayName: 'Momo',    role: 'Local',        avatarColor: '#8B5CF6', isNpc: true, x: -36.2, y: 0.2,  z:  54.8, rotationY: -0.7, scale: 1.05, currentEmote: 'Careful near the water, Aadhu! 😄' },
+    { id: 'usr_aadhu',  displayName: 'Aadhu',   role: 'Runner',       avatarColor: '#EF4444', customVariant: 'aadhu', isNpc: true, x: -31.2, y: 0.2,  z:  57.6, rotationY:  0.95, scale: 0.72, currentEmote: 'Bro Momo, why is Neychor literally the best food?! 🤔🍚' },
+    { id: 'usr_momo',   displayName: 'Momo',    role: 'Local',        avatarColor: '#93C5FD', customVariant: 'momo',  isNpc: true, x: -29.0, y: 0.2,  z:  57.6, rotationY: -0.95, scale: 1.00, currentEmote: 'Idk man, don’t ask… Neychor just IS the best! 😎🧈' },
     { id: 'usr_karim',  displayName: 'Karim',   role: 'Karak Master', avatarColor: '#EF4444', isNpc: true, x:  82.5, y: 0.0,  z:  10.5, rotationY: -1.1, currentEmote: 'Fresh saffron Karak & sea breeze! ☕' },
     { id: 'usr_nova',   displayName: 'Nova',    role: 'Sky Pilot',    avatarColor: '#06B6D4', isNpc: true, x:   4.0, y: 0.0,  z: -90.0, rotationY:  0.2, currentEmote: 'Holo-Deck views are unreal from up top! 🛸' },
     { id: 'usr_layla',  displayName: 'Layla',   role: 'Historian',    avatarColor: '#B45309', isNpc: true, x: -79.5, y: 0.15, z:  34.0, rotationY:  1.4, currentEmote: 'Welcome to Al Reef courtyard! 🧭' },
@@ -2515,14 +2515,14 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
 
         if (!entry) {
           const group = new THREE.Group();
-          const rig = createCharacterRig(rp.avatarColor, false);
+          const rig = createCharacterRig(rp.avatarColor, false, rp.customVariant);
           group.add(rig.rg);
           const scale = rp.scale || 1.0;
           group.scale.set(scale, scale, scale);
           group.position.set(rp.x, rp.y || 0, rp.z);
           group.rotation.y = rp.rotationY || 0;
 
-          const bb = createCharacterBillboard();
+          const bb = createCharacterBillboard(rp.customVariant === 'aadhu' ? 3.55 : 3.1);
           group.add(bb.sprite);
           scene.add(group);
 
@@ -2567,18 +2567,19 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
           estSpeed > baseSpeed + 2
         );
 
+        const distToLocal = Math.hypot(
+          playerGroup.position.x - entry.group.position.x,
+          playerGroup.position.z - entry.group.position.z
+        );
+        const hasValidEmote = Boolean(rp.currentEmote && (!rp.emoteExpiresAt || rp.emoteExpiresAt > now));
         const activeSpeech =
-          !rp.isNpc && rp.currentEmote && (!rp.emoteExpiresAt || rp.emoteExpiresAt > now)
+          hasValidEmote && (!rp.isNpc || distToLocal <= 7.5)
             ? rp.currentEmote
             : undefined;
         updateCharacterBillboard(entry.bb, rp.displayName, rp.role, !rp.isNpc, activeSpeech);
         const distToCam = camera.position.distanceTo(entry.group.position);
         entry.bb.sprite.visible = distToCam > 3.6 && distToCam < 65;
 
-        const distToLocal = Math.hypot(
-          playerGroup.position.x - entry.group.position.x,
-          playerGroup.position.z - entry.group.position.z
-        );
         if (distToLocal <= closestDist) {
           closestDist = distToLocal;
           nearbyName = rp.displayName;
