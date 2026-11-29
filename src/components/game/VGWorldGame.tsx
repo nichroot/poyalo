@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import * as THREE from 'three';
+import { Keyboard } from 'lucide-react';
 import { INITIAL_VG_WORLD_COLLECTIBLES } from '../../data/gameAssets';
 import { WORLD_LANDMARKS, WorldLandmark } from '../../data/worldLandmarks';
 import {
@@ -125,6 +126,14 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
   const [isCompactViewport, setIsCompactViewport] = useState<boolean>(
     () => typeof window !== 'undefined' && window.innerWidth < 640
   );
+  const [showTouchJoystick, setShowTouchJoystick] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    return window.innerWidth < 768 || coarse;
+  });
+  const [showDesktopControls, setShowDesktopControls] = useState<boolean>(true);
+  const [isPointerLocked, setIsPointerLocked] = useState<boolean>(false);
+  const [openChatSignal, setOpenChatSignal] = useState<number>(0);
 
   // React state — kept minimal to avoid unnecessary re-renders of 3D scene
   const [collectibles, setCollectibles] = useState<CollectibleItem[]>(INITIAL_VG_WORLD_COLLECTIBLES);
@@ -154,9 +163,19 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [currentAction, setCurrentAction] = useState<RoleplayAction>('idle');
 
-  // Score callback ref — prevents re-mounting 3D scene on score changes
+  // Score callback & UI hotkey refs — prevent re-mounting 3D scene on React prop/state updates
   const onScoreUpdateRef = useRef(onScoreUpdate);
   useEffect(() => { onScoreUpdateRef.current = onScoreUpdate; }, [onScoreUpdate]);
+  const onToggleFullscreenRef = useRef(onToggleFullscreen);
+  useEffect(() => { onToggleFullscreenRef.current = onToggleFullscreen; }, [onToggleFullscreen]);
+  const handleToggleTimeOfDayRef = useRef<(() => void) | null>(null);
+  const handleSelectActionRef = useRef<((a: RoleplayAction) => void) | null>(null);
+  const showTouchJoystickRef = useRef<boolean>(showTouchJoystick);
+  useEffect(() => { showTouchJoystickRef.current = showTouchJoystick; }, [showTouchJoystick]);
+  const composerOpenRef = useRef<boolean>(false);
+  const modalOpenRef = useRef<boolean>(false);
+  const togglePointerLockRef = useRef<(() => void) | null>(null);
+  const exitPointerLockRef = useRef<(() => void) | null>(null);
 
   // Atmosphere sync — fast path, never rebuilds WebGL scene
   const updateAtmosphereRef = useRef<((mode: TimeOfDay) => void) | null>(null);
@@ -302,10 +321,13 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
   }, [showBadge]);
 
   const handleLocatePlayer = useCallback((player: RemotePlayer) => {
+    const safeX = player.x > 89 && (player.z < 11 || player.z > 17)
+      ? 88.5
+      : Math.max(-113, Math.min(112, player.x + 2.4));
     teleportTargetRef.current = {
-      x: Math.max(-68, Math.min(73, player.x + 2.4)),
+      x: safeX,
       y: player.y || 0,
-      z: Math.max(-93, Math.min(93, player.z + 2.4)),
+      z: Math.max(-123, Math.min(123, player.z + 2.4)),
       landmarkName: player.displayName,
     };
   }, []);
@@ -331,6 +353,18 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
   const handleToggleTimeOfDay = useCallback(() => {
     setTimeOfDay(prev => prev === 'day' ? 'sunset' : prev === 'sunset' ? 'night' : 'day');
   }, []);
+  useEffect(() => {
+    handleToggleTimeOfDayRef.current = handleToggleTimeOfDay;
+    handleSelectActionRef.current = handleSelectAction;
+  }, [handleToggleTimeOfDay, handleSelectAction]);
+
+  useEffect(() => {
+    modalOpenRef.current = showPlaceSearch || showRoleplayDrawer;
+    if (showPlaceSearch || showRoleplayDrawer) {
+      keysPressed.current = {};
+      exitPointerLockRef.current?.();
+    }
+  }, [showPlaceSearch, showRoleplayDrawer]);
 
   const handleTeleportTo = useCallback((landmark: WorldLandmark) => {
     teleportTargetRef.current = {
@@ -357,12 +391,13 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
     const width  = container.clientWidth  || window.innerWidth;
     const height = container.clientHeight || (window.innerHeight - 130);
     const isMobile = width < 768;
+    const isDesktop = width >= 1024;
     const aspect = width / height;
     const fov = aspect < 1.0 ? 66 : 50;
     const camera = new THREE.PerspectiveCamera(fov, aspect, 0.1, 750);
     const targetCameraPos = new THREE.Vector3();
 
-    // 3. RENDERER (Crisp anti-aliased rendering with soft shadows)
+    // 3. RENDERER (Crisp anti-aliased rendering with soft shadows; 2x Retina & 2048 shadows on Desktop)
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance',
@@ -371,7 +406,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       depth: true
     });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isDesktop ? 2.0 : 1.75));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap; // Ultra-crisp soft shadows
     container.appendChild(renderer.domElement);
@@ -385,13 +420,14 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
     const sunLight = new THREE.DirectionalLight('#F59E0B', 2.0);
     sunLight.position.set(45, 55, 30);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(1024, 1024);
+    sunLight.shadow.mapSize.set(isDesktop ? 2048 : 1024, isDesktop ? 2048 : 1024);
+    const shadowExtent = isDesktop ? 46 : 32;
     sunLight.shadow.camera.near   =  10;
     sunLight.shadow.camera.far    =  160;
-    sunLight.shadow.camera.left   = -32;
-    sunLight.shadow.camera.right  =  32;
-    sunLight.shadow.camera.top    =  32;
-    sunLight.shadow.camera.bottom = -32;
+    sunLight.shadow.camera.left   = -shadowExtent;
+    sunLight.shadow.camera.right  =  shadowExtent;
+    sunLight.shadow.camera.top    =  shadowExtent;
+    sunLight.shadow.camera.bottom = -shadowExtent;
     sunLight.shadow.bias = -0.0012;
     sunLight.shadow.radius = 1.6;
     scene.add(sunLight);
@@ -1517,31 +1553,60 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       collectibleMeshes[item.id] = cg;
     });
 
-    // 21. CAMERA DRAG — pointer events on canvas only
-    //     Exclude bottom-left 200×200 area (joystick zone) on mobile to prevent conflict
+    // 21. CAMERA DRAG, WHEEL ZOOM, POINTER LOCK & DESKTOP HOTKEYS
     let cameraAngle = Math.PI * 0.75;
     let cameraPitch = isMobile ? 0.32 : 0.42;
+    let camDist     = isMobile ? 8.6 : 8.0;
+    let targetCamDist = camDist;
     let activeCamPointerId: number | null = null;
     let prevPtrX = 0;
     let prevPtrY = 0;
     const canvas = renderer.domElement;
 
+    const exitPointerLock = () => {
+      if (document.pointerLockElement === canvas) {
+        document.exitPointerLock?.();
+      }
+    };
+    const togglePointerLock = () => {
+      if (document.pointerLockElement === canvas) {
+        document.exitPointerLock?.();
+      } else {
+        canvas.requestPointerLock?.();
+      }
+    };
+    exitPointerLockRef.current = exitPointerLock;
+    togglePointerLockRef.current = togglePointerLock;
+
+    const onPointerLockChange = () => {
+      setIsPointerLocked(document.pointerLockElement === canvas);
+    };
+    document.addEventListener('pointerlockchange', onPointerLockChange);
+
     const onPtrDown = (e: PointerEvent) => {
+      if (document.pointerLockElement === canvas) return;
       if (activeCamPointerId !== null) return;
-      // Exclude bottom-left 200×200px (joystick) and bottom-right 160×180px (jump/dash buttons)
-      const rect = canvas.getBoundingClientRect();
-      const localX = e.clientX - rect.left;
-      const localY = e.clientY - rect.top;
-      if (localX < 200 && localY > rect.height - 200) return;
-      if (localX > rect.width - 160 && localY > rect.height - 180) return;
+      // On mobile/touch screens, exclude bottom-left joystick and bottom-right action zones
+      if (showTouchJoystickRef.current) {
+        const rect = canvas.getBoundingClientRect();
+        const localX = e.clientX - rect.left;
+        const localY = e.clientY - rect.top;
+        if (localX < 200 && localY > rect.height - 200) return;
+        if (localX > rect.width - 160 && localY > rect.height - 180) return;
+      }
       activeCamPointerId = e.pointerId;
       prevPtrX = e.clientX; prevPtrY = e.clientY;
       try { canvas.setPointerCapture(e.pointerId); } catch {}
     };
     const onPtrMove = (e: PointerEvent) => {
+      if (document.pointerLockElement === canvas) {
+        cameraAngle -= (e.movementX || 0) * 0.0032;
+        cameraPitch  = Math.max(0.15, Math.min(1.22, cameraPitch + (e.movementY || 0) * 0.0025));
+        return;
+      }
       if (e.pointerId !== activeCamPointerId) return;
       cameraAngle -= (e.clientX - prevPtrX) * 0.007;
-      cameraPitch  = Math.max(0.18, Math.min(1.15, cameraPitch + (e.clientY - prevPtrY) * 0.005));
+      cameraPitch  = Math.max(0.16, Math.min(1.2, cameraPitch + (e.clientY - prevPtrY) * 0.005));
       prevPtrX = e.clientX; prevPtrY = e.clientY;
     };
     const onPtrUp = (e: PointerEvent) => {
@@ -1549,21 +1614,73 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       try { canvas.releasePointerCapture(e.pointerId); } catch {}
       activeCamPointerId = null;
     };
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      targetCamDist = Math.max(3.8, Math.min(18.0, targetCamDist + e.deltaY * 0.008));
+    };
+    const onContextMenu = (e: MouseEvent) => e.preventDefault();
+
     canvas.addEventListener('pointerdown',   onPtrDown);
     canvas.addEventListener('pointermove',   onPtrMove);
     canvas.addEventListener('pointerup',     onPtrUp);
     canvas.addEventListener('pointercancel', onPtrUp);
+    canvas.addEventListener('wheel',         onWheel, { passive: false });
+    canvas.addEventListener('contextmenu',   onContextMenu);
 
-    // Keyboard controls (ignored when typing into chat or profile inputs)
+    // Keyboard controls + desktop hotkeys (ignored when typing into chat or profile inputs)
     const isTypingTarget = (target: EventTarget | null) => {
       const el = target as HTMLElement | null;
       return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target)) return;
-      keysPressed.current[e.key.toLowerCase()] = true;
-      if (e.code === 'Space') { e.preventDefault(); jumpRequestedAtRef.current = Date.now(); }
-      if (e.key === 'Shift') { speedBoostExpiresRef.current = Date.now() + 3500; playSoundEffect('boost'); showBadge('TURBO SPRINT!', '⚡'); }
+      const lower = e.key.toLowerCase();
+      keysPressed.current[lower] = true;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        jumpRequestedAtRef.current = Date.now();
+        return;
+      }
+      if (e.key === 'Shift' && !e.repeat) {
+        speedBoostExpiresRef.current = Date.now() + 3500;
+        playSoundEffect('boost');
+        showBadge('TURBO SPRINT!', '⚡');
+        return;
+      }
+      if (e.repeat) return;
+
+      if (e.key === 'Escape') {
+        setShowPlaceSearch(false);
+        setShowRoleplayDrawer(false);
+        return;
+      }
+      if (lower === 'f') {
+        onToggleFullscreenRef.current?.();
+      } else if (lower === 'm') {
+        exitPointerLock();
+        setShowPlaceSearch(prev => !prev);
+      } else if (lower === 'p') {
+        exitPointerLock();
+        setShowRoleplayDrawer(prev => !prev);
+      } else if (lower === 'v') {
+        handleToggleTimeOfDayRef.current?.();
+      } else if (lower === 'l') {
+        togglePointerLock();
+      } else if (lower === 'h') {
+        setShowDesktopControls(prev => !prev);
+      } else if ((lower === 't' || e.key === '/' || e.key === 'Enter') && !modalOpenRef.current && !composerOpenRef.current) {
+        e.preventDefault();
+        keysPressed.current = {};
+        exitPointerLock();
+        setOpenChatSignal(n => n + 1);
+      } else if (e.key === '1') {
+        handleSelectActionRef.current?.(currentActionRef.current === 'wave' ? 'idle' : 'wave');
+      } else if (e.key === '2') {
+        handleSelectActionRef.current?.(currentActionRef.current === 'sit' ? 'idle' : 'sit');
+      } else if (e.key === '3') {
+        handleSelectActionRef.current?.(currentActionRef.current === 'dance' ? 'idle' : 'dance');
+      }
     };
     const onKeyUp = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target)) {
@@ -1572,8 +1689,16 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       }
       keysPressed.current[e.key.toLowerCase()] = false;
     };
+    const clearKeys = () => {
+      keysPressed.current = {};
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) clearKeys();
+    };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup',   onKeyUp);
+    window.addEventListener('blur',    clearKeys);
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     const onResize = () => {
       if (!container) return;
@@ -1585,6 +1710,10 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
       setIsCompactViewport(window.innerWidth < 640);
+      const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+      const nextTouch = window.innerWidth < 768 || coarse;
+      showTouchJoystickRef.current = nextTouch;
+      setShowTouchJoystick(nextTouch);
     };
     window.addEventListener('resize', onResize);
     const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
@@ -1679,7 +1808,6 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
     const baseSpeed   = 10.5;
     const accelRate   = baseSpeed / 0.12;
     const decelRate   = baseSpeed / 0.08;
-    const camDist     = isMobile ? 8.6 : 7.4;
 
     // Place initial camera
     camera.position.set(
@@ -1761,8 +1889,8 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
         showBadge(`TELEPORTED TO ${tgt.landmarkName.toUpperCase()}!`, '🚀');
       }
 
-      // SPEED BOOST — only update React state when value actually changes
-      const isBoosting = now < speedBoostExpiresRef.current;
+      // SPEED BOOST — continuous while holding Shift or within turbo pad/button burst window
+      const isBoosting = !!keysPressed.current['shift'] || now < speedBoostExpiresRef.current;
       if (isBoosting !== speedBoostActiveRef.current) {
         speedBoostActiveRef.current = isBoosting;
         setSpeedBoostActive(isBoosting);
@@ -2019,6 +2147,17 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
           if (p.life <= 0) p.mesh.visible = false;
         }
       }
+
+      // DESKTOP KEYBOARD CAMERA ORBIT (Q / E) & SMOOTH ZOOM (Scroll / = / -)
+      if (keysPressed.current['q']) cameraAngle += 2.1 * delta;
+      if (keysPressed.current['e']) cameraAngle -= 2.1 * delta;
+      if (keysPressed.current['='] || keysPressed.current['+'] || keysPressed.current[']']) {
+        targetCamDist = Math.max(3.8, targetCamDist - 9.0 * delta);
+      }
+      if (keysPressed.current['-'] || keysPressed.current['[']) {
+        targetCamDist = Math.min(18.0, targetCamDist + 9.0 * delta);
+      }
+      camDist += (targetCamDist - camDist) * Math.min(1, 10 * delta);
 
       // SMOOTH CAMERA (Framed in lower third to showcase panoramic city & skyline)
       targetCameraPos.x = playerGroup.position.x + Math.sin(cameraAngle) * Math.cos(cameraPitch) * camDist;
@@ -2324,9 +2463,17 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       canvas.removeEventListener('pointermove',   onPtrMove);
       canvas.removeEventListener('pointerup',     onPtrUp);
       canvas.removeEventListener('pointercancel', onPtrUp);
+      canvas.removeEventListener('wheel',         onWheel);
+      canvas.removeEventListener('contextmenu',   onContextMenu);
       window.removeEventListener('keydown',  onKeyDown);
       window.removeEventListener('keyup',    onKeyUp);
+      window.removeEventListener('blur',     clearKeys);
       window.removeEventListener('resize',   onResize);
+      document.removeEventListener('visibilitychange',  onVisibilityChange);
+      document.removeEventListener('pointerlockchange', onPointerLockChange);
+      if (document.pointerLockElement === canvas) document.exitPointerLock?.();
+      togglePointerLockRef.current = null;
+      exitPointerLockRef.current = null;
       if (resizeObserver) resizeObserver.disconnect();
       remoteAvatars.clear();
       disposeObjectTree(scene);
@@ -2356,7 +2503,10 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
     >
 
       {/* 3D WebGL Canvas */}
-      <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+      <div
+        ref={mountRef}
+        className={`w-full h-full ${isPointerLocked ? 'cursor-none' : 'cursor-grab active:cursor-grabbing'}`}
+      />
 
       {/* HUD */}
       <GameHUD
@@ -2384,6 +2534,8 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
         isFullscreen={isFullscreen}
         onToggleFullscreen={onToggleFullscreen}
         onShowNavigationBars={onShowNavigationBars}
+        isPointerLocked={isPointerLocked}
+        onTogglePointerLock={() => togglePointerLockRef.current?.()}
       />
 
       {/* Live Roleplay Chat & Poses */}
@@ -2392,6 +2544,14 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
         currentAction={currentAction}
         onSelectAction={handleSelectAction}
         onSendChat={handleSendChat}
+        openChatSignal={openChatSignal}
+        onComposerVisibilityChange={(open) => {
+          composerOpenRef.current = open;
+          if (open) {
+            keysPressed.current = {};
+            exitPointerLockRef.current?.();
+          }
+        }}
       />
 
       {/* Player speech bubble emote */}
@@ -2415,10 +2575,66 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
         </div>
       )}
 
-      {/* Virtual Joystick — bottom-left, inside joystick exclusion zone for camera */}
-      <div className="absolute bottom-4 left-3 sm:bottom-6 sm:left-4 z-30 pointer-events-auto">
-        <VirtualJoystick onMove={handleJoystickMove} maxRadius={isCompactViewport ? 44 : 56} />
-      </div>
+      {/* Bottom Left: Virtual Touch Joystick on mobile/tablet OR Compact Keyboard Strip on Desktop */}
+      {showTouchJoystick ? (
+        <div className="absolute bottom-4 left-3 sm:bottom-6 sm:left-4 z-30 pointer-events-auto">
+          <VirtualJoystick onMove={handleJoystickMove} maxRadius={isCompactViewport ? 44 : 56} />
+        </div>
+      ) : (
+        <div className="hidden md:flex absolute bottom-5 left-4 z-30 flex-col items-start gap-1.5 pointer-events-auto">
+          {showDesktopControls ? (
+            <div className="bg-[#FDFBF7]/95 border-2 border-[#111827] rounded-xl shadow-[3px_3px_0px_#111827] px-2.5 py-2 backdrop-blur-sm max-w-[270px]">
+              <div className="flex items-center justify-between gap-2 border-b border-[#111827]/15 pb-1 mb-1.5">
+                <span className="font-display font-black text-[10px] uppercase tracking-wide text-[#111827] flex items-center gap-1">
+                  <Keyboard className="w-3 h-3 text-[#1B3FFF]" />
+                  PC Controls
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      showTouchJoystickRef.current = true;
+                      setShowTouchJoystick(true);
+                    }}
+                    className="px-1.5 py-0.5 bg-white hover:bg-amber-100 border border-[#111827] rounded text-[9px] font-mono font-bold text-[#111827]"
+                    title="Switch to Touch Joystick overlay"
+                  >
+                    Stick
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowDesktopControls(false)}
+                    className="px-1.5 py-0.5 bg-[#111827] text-white rounded text-[9px] font-mono font-bold hover:bg-gray-800"
+                    title="Hide keybind strip (H)"
+                  >
+                    Hide [H]
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-x-2.5 gap-y-1 text-[9.5px] font-mono text-[#111827]">
+                <div><kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">WASD</kbd> Move</div>
+                <div><kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">Q/E</kbd> Orbit</div>
+                <div><kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">Shift</kbd> Sprint</div>
+                <div><kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">Scroll</kbd> Zoom</div>
+                <div><kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">Space</kbd> Jump</div>
+                <div><kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">L</kbd> Free-Look</div>
+                <div><kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">T</kbd> Chat · <kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">1-3</kbd> Pose</div>
+                <div><kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">F</kbd> Full · <kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">M</kbd> Map</div>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowDesktopControls(true)}
+              title="Show PC Keyboard Controls (H)"
+              className="px-2.5 py-1.5 bg-[#FDFBF7]/95 hover:bg-[#FBBF24] border-2 border-[#111827] rounded-xl shadow-[2px_2px_0px_#111827] flex items-center gap-1.5 font-mono font-black text-[10px] text-[#111827]"
+            >
+              <Keyboard className="w-3.5 h-3.5 text-[#1B3FFF]" />
+              <span>KEYS [H]</span>
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Place Search Modal */}
       <PlaceSearchModal

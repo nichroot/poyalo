@@ -7,6 +7,8 @@ interface MultiplayerChatOverlayProps {
   currentAction: RoleplayAction;
   onSelectAction: (action: RoleplayAction) => void;
   onSendChat: (text: string) => void;
+  openChatSignal?: number;
+  onComposerVisibilityChange?: (open: boolean) => void;
 }
 
 const RP_PROMPTS = [
@@ -21,12 +23,25 @@ export const MultiplayerChatOverlay: React.FC<MultiplayerChatOverlayProps> = ({
   currentAction,
   onSelectAction,
   onSendChat,
+  openChatSignal = 0,
+  onComposerVisibilityChange,
 }) => {
   const [composerOpen, setComposerOpen] = useState(false);
   const [poseMenuOpen, setPoseMenuOpen] = useState(false);
   const [chatLogOpen, setChatLogOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (openChatSignal > 0) {
+      setComposerOpen(true);
+      setPoseMenuOpen(false);
+    }
+  }, [openChatSignal]);
+
+  useEffect(() => {
+    onComposerVisibilityChange?.(composerOpen);
+  }, [composerOpen, onComposerVisibilityChange]);
 
   useEffect(() => {
     if (composerOpen) {
@@ -217,13 +232,14 @@ export const MultiplayerChatOverlay: React.FC<MultiplayerChatOverlayProps> = ({
               setComposerOpen((o) => !o);
               setPoseMenuOpen(false);
             }}
-            title="World Roleplay Chat"
+            title="World Roleplay Chat (T or Enter)"
             className={`h-10 sm:h-11 px-2.5 sm:px-3 rounded-full border-[2.5px] border-[#111827] shadow-[2.5px_2.5px_0px_#111827] flex items-center gap-1 font-display font-black text-[10px] sm:text-[11px] uppercase active:scale-95 transition-transform ${
               composerOpen ? 'bg-[#1B3FFF] text-white' : 'bg-white hover:bg-blue-50 text-[#111827]'
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>CHAT</span>
+            <span className="hidden md:inline text-[9px] font-mono opacity-75">[T]</span>
           </button>
 
           <button

@@ -140,6 +140,16 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement) {
+        setIsGameFullscreen(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  useEffect(() => {
     const handleHashChange = () => {
       const parsed = hashToTab(window.location.hash);
       if (parsed) {
@@ -198,7 +208,7 @@ export const App: React.FC = () => {
           activeTab === 'game'
             ? hideChrome
               ? 'flex-1 min-h-0 w-full h-full p-0 flex flex-col'
-              : 'flex-1 min-h-0 max-w-5xl w-full mx-auto p-1.5 sm:p-4 pb-[74px] sm:pb-[84px] flex flex-col'
+              : 'flex-1 min-h-0 max-w-[1440px] w-full mx-auto p-1.5 sm:px-5 sm:pt-3 pb-[74px] sm:pb-[84px] flex flex-col'
             : 'flex-1 max-w-5xl w-full mx-auto p-3 sm:p-5'
         }
       >
