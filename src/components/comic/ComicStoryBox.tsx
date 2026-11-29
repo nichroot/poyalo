@@ -216,25 +216,25 @@ export const ComicStoryBox: React.FC<ComicStoryBoxProps> = ({ initialCity }) => 
     <div className="space-y-6 pb-24 max-w-4xl mx-auto">
       
       {/* 1. Search & AI Comic Generator Hero Card (Open Bar Design matching Planner & Myth) */}
-      <div className="bg-[#FFFFFF] border-[2.5px] border-[#111827] rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#111827] relative overflow-hidden">
+      <div className="bg-[#FFFFFF] dark:bg-[#162033] border-[2.5px] border-[#111827] dark:border-[#CBD5E1] rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#111827] dark:shadow-[4px_4px_0px_#334155] relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="bg-[#FF5722] text-white px-2.5 py-0.5 rounded font-mono font-black text-xs uppercase border border-[#111827]">
+              <span className="bg-[#FF5722] text-white px-2.5 py-0.5 rounded font-mono font-black text-xs uppercase border border-[#111827] dark:border-[#CBD5E1]">
                 POYALO • COMIC LORE STUDIO
               </span>
               <span className="bg-[#FEF08A] text-[#111827] px-2 py-0.5 rounded font-mono font-bold text-[11px] border border-[#111827]">
                 3-PANEL GRAPHIC NOVELS
               </span>
-              <span className="text-xs font-mono font-bold text-gray-500 hidden sm:inline">
+              <span className="text-xs font-mono font-bold text-gray-500 dark:text-slate-400 hidden sm:inline">
                 Powered by POYALO AI & Verified Lore
               </span>
             </div>
             
-            <h1 className="text-2xl sm:text-3xl font-display font-black text-[#111827] mt-2 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-display font-black text-[#111827] dark:text-[#F8FAFC] mt-2 tracking-tight">
               Worldwide Comic Book Lore & Story Studio
             </h1>
-            <p className="text-xs sm:text-sm font-mono text-gray-700 mt-1 max-w-2xl">
+            <p className="text-xs sm:text-sm font-mono text-gray-700 dark:text-slate-300 mt-1 max-w-2xl">
               Ask for ANY destination, legendary era, or character worldwide (e.g. "Kyoto Samurai", "Colosseum Gladiators", "Dubai Pearl Divers"). We script a 3-panel graphic novel with authentic dialogue and historical context.
             </p>
           </div>
@@ -244,7 +244,7 @@ export const ComicStoryBox: React.FC<ComicStoryBoxProps> = ({ initialCity }) => 
             <button
               onClick={handleSurpriseMe}
               title="Pick a surprise random story from archives"
-              className="px-3 py-2 bg-white hover:bg-amber-100 border-2 border-[#111827] rounded-xl font-mono font-black text-xs shadow-[2px_2px_0px_#111827] flex items-center space-x-1.5 active:translate-x-0.5 active:translate-y-0.5 transition-all text-[#111827]"
+              className="px-3 py-2 bg-white dark:bg-[#0F172A] hover:bg-amber-100 dark:hover:bg-slate-800 border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-mono font-black text-xs shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] flex items-center space-x-1.5 active:translate-x-0.5 active:translate-y-0.5 transition-all text-[#111827] dark:text-[#F8FAFC]"
             >
               <Dices className="w-3.5 h-3.5 text-[#FF5722]" />
               <span>SURPRISE</span>
@@ -253,9 +253,9 @@ export const ComicStoryBox: React.FC<ComicStoryBoxProps> = ({ initialCity }) => 
             <button
               onClick={handleShareComic}
               title="Copy / Share comic strip transcript"
-              className="px-3 py-2 bg-white hover:bg-sky-50 border-2 border-[#111827] rounded-xl font-mono font-black text-xs shadow-[2px_2px_0px_#111827] flex items-center space-x-1.5 active:translate-x-0.5 active:translate-y-0.5 transition-all text-[#111827]"
+              className="px-3 py-2 bg-white dark:bg-[#0F172A] hover:bg-sky-50 dark:hover:bg-slate-800 border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-mono font-black text-xs shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] flex items-center space-x-1.5 active:translate-x-0.5 active:translate-y-0.5 transition-all text-[#111827] dark:text-[#F8FAFC]"
             >
-              <Share2 className="w-3.5 h-3.5 text-[#1B3FFF]" />
+              <Share2 className="w-3.5 h-3.5 text-[#1B3FFF] dark:text-[#60A5FA]" />
               <span>SHARE</span>
             </button>
           </div>
@@ -270,13 +270,13 @@ export const ComicStoryBox: React.FC<ComicStoryBoxProps> = ({ initialCity }) => 
               value={customStoryPrompt}
               onChange={(e) => setCustomStoryPrompt(e.target.value)}
               placeholder="Ask for ANY place or story (e.g. 'Kyoto Samurai', 'Roman Gladiators', '1920s Harlem Jazz')..."
-              className="w-full pl-10 pr-3.5 py-3 bg-[#FDFBF7] border-2 border-[#111827] rounded-xl font-mono text-xs font-bold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5722] shadow-inner"
+              className="w-full pl-10 pr-3.5 py-3 bg-[#FDFBF7] dark:bg-[#0F172A] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-mono text-xs font-bold text-[#111827] dark:text-[#F8FAFC] dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#FF5722] shadow-inner"
             />
           </div>
           <button
             type="submit"
             disabled={isGeneratingStory || !customStoryPrompt.trim()}
-            className="px-5 py-3 bg-[#FF5722] hover:bg-[#E64A19] text-white border-2 border-[#111827] rounded-xl font-display font-black text-xs uppercase tracking-wider shadow-[3px_3px_0px_#111827] active:translate-x-0.5 active:translate-y-0.5 flex items-center justify-center space-x-2 disabled:opacity-50 min-h-[46px] whitespace-nowrap"
+            className="px-5 py-3 bg-[#FF5722] hover:bg-[#E64A19] text-white border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-display font-black text-xs uppercase tracking-wider shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155] active:translate-x-0.5 active:translate-y-0.5 flex items-center justify-center space-x-2 disabled:opacity-65 min-h-[46px] whitespace-nowrap"
           >
             {isGeneratingStory ? (
               <>
@@ -294,7 +294,7 @@ export const ComicStoryBox: React.FC<ComicStoryBoxProps> = ({ initialCity }) => 
 
         {/* Popular Inspiration Chips */}
         <div className="mt-3 flex items-center gap-1.5 flex-wrap">
-          <span className="text-[10px] font-mono font-black text-gray-500 uppercase mr-1">
+          <span className="text-[10px] font-mono font-black text-gray-500 dark:text-slate-400 uppercase mr-1">
             POPULAR INSPIRATION:
           </span>
           {COMIC_INSPIRATION_CHIPS.map((chip) => (
@@ -303,7 +303,7 @@ export const ComicStoryBox: React.FC<ComicStoryBoxProps> = ({ initialCity }) => 
               type="button"
               onClick={(e) => handleGenerateCustomStory(e, chip.prompt)}
               disabled={isGeneratingStory}
-              className="px-2.5 py-1 bg-[#FDFBF7] hover:bg-[#FEF3C7] border-2 border-[#111827] rounded-xl text-[11px] font-mono font-bold text-gray-800 shadow-[1.5px_1.5px_0px_#111827] active:translate-x-0.5 transition-colors disabled:opacity-50"
+              className="px-2.5 py-1 bg-[#FDFBF7] dark:bg-[#0F172A] hover:bg-[#FEF3C7] dark:hover:bg-slate-800 border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl text-[11px] font-mono font-bold text-gray-800 dark:text-slate-200 shadow-[1.5px_1.5px_0px_#111827] dark:shadow-[1.5px_1.5px_0px_#334155] active:translate-x-0.5 transition-colors disabled:opacity-50"
             >
               {chip.label}
             </button>
@@ -312,7 +312,7 @@ export const ComicStoryBox: React.FC<ComicStoryBoxProps> = ({ initialCity }) => 
 
         {/* Suggestion / Status Toast */}
         {toastMessage && (
-          <div className="mt-4 p-2.5 bg-amber-50 border-2 border-[#111827] rounded-xl text-[#111827] text-xs font-mono font-bold flex items-center space-x-2 shadow-[2px_2px_0px_#111827] animate-in fade-in">
+          <div className="mt-4 p-2.5 bg-amber-50 dark:bg-amber-950/70 border-2 border-[#111827] dark:border-amber-400/70 rounded-xl text-[#111827] dark:text-amber-100 text-xs font-mono font-bold flex items-center space-x-2 shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] animate-in fade-in">
             <Check className="w-4 h-4 text-[#10B981] flex-shrink-0" />
             <span>{toastMessage}</span>
           </div>
@@ -320,11 +320,11 @@ export const ComicStoryBox: React.FC<ComicStoryBoxProps> = ({ initialCity }) => 
       </div>
 
       {/* 2. City & Filter Director Strip: Verified Lore Archives + Tone + Era */}
-      <div className="bg-white border-2 border-[#111827] rounded-2xl p-3.5 sm:p-4 shadow-[3px_3px_0px_#111827] space-y-3">
+      <div className="bg-white dark:bg-[#162033] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-2xl p-3.5 sm:p-4 shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155] space-y-3">
         {/* City Archives Carousel Row */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-mono font-black text-gray-500 uppercase tracking-wider">
+            <span className="text-[11px] font-mono font-black text-gray-500 dark:text-slate-400 uppercase tracking-wider">
               SELECT DESTINATION (OFFLINE ARCHIVES):
             </span>
             {aiCustomStory && (
@@ -350,10 +350,10 @@ export const ComicStoryBox: React.FC<ComicStoryBoxProps> = ({ initialCity }) => 
                   key={c.id}
                   type="button"
                   onClick={() => handleSelectCity(c.name)}
-                  className={`px-3 py-1.5 rounded-xl border-2 border-[#111827] text-xs font-mono font-black flex items-center space-x-1.5 whitespace-nowrap transition-all flex-shrink-0 ${
+                  className={`px-3 py-1.5 rounded-xl border-2 border-[#111827] dark:border-[#CBD5E1] text-xs font-mono font-black flex items-center space-x-1.5 whitespace-nowrap transition-all flex-shrink-0 ${
                     isSelected
-                      ? 'bg-[#1B3FFF] text-white shadow-[2.5px_2.5px_0px_#111827] -translate-y-0.5'
-                      : 'bg-[#FDFBF7] text-gray-800 hover:bg-gray-100 shadow-[1.5px_1.5px_0px_#111827]'
+                      ? 'bg-[#1B3FFF] text-white shadow-[2.5px_2.5px_0px_#111827] dark:shadow-[2.5px_2.5px_0px_#334155] -translate-y-0.5'
+                      : 'bg-[#FDFBF7] dark:bg-[#0F172A] text-gray-800 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 shadow-[1.5px_1.5px_0px_#111827] dark:shadow-[1.5px_1.5px_0px_#334155]'
                   }`}
                 >
                   <span>{c.flag}</span>
@@ -372,13 +372,13 @@ export const ComicStoryBox: React.FC<ComicStoryBoxProps> = ({ initialCity }) => 
         </div>
 
         {/* Divider */}
-        <div className="w-full h-[1.5px] bg-gray-200" />
+        <div className="w-full h-[1.5px] bg-gray-200 dark:bg-slate-700" />
 
         {/* Tone & Era Controls in a Clean Horizontal Flow */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           {/* Tone Filter */}
           <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 scrollbar-none">
-            <span className="text-[10px] font-mono font-black text-gray-500 uppercase tracking-wider flex-shrink-0 mr-1">
+            <span className="text-[10px] font-mono font-black text-gray-500 dark:text-slate-400 uppercase tracking-wider flex-shrink-0 mr-1">
               TONE:
             </span>
             {tones.map((t) => (
@@ -388,10 +388,10 @@ export const ComicStoryBox: React.FC<ComicStoryBoxProps> = ({ initialCity }) => 
                   setTone(t.id);
                   playComicSynth('pop');
                 }}
-                className={`px-2.5 py-1 rounded-xl border-2 border-[#111827] text-xs font-mono font-black flex items-center space-x-1 whitespace-nowrap transition-all ${
+                className={`px-2.5 py-1 rounded-xl border-2 border-[#111827] dark:border-[#CBD5E1] text-xs font-mono font-black flex items-center space-x-1 whitespace-nowrap transition-all ${
                   tone === t.id
-                    ? 'bg-[#1B3FFF] text-white shadow-[2px_2px_0px_#111827] -translate-y-0.5'
-                    : 'bg-[#FDFBF7] text-gray-700 hover:bg-gray-100 shadow-[1px_1px_0px_#111827]'
+                    ? 'bg-[#1B3FFF] text-white shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] -translate-y-0.5'
+                    : 'bg-[#FDFBF7] dark:bg-[#0F172A] text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 shadow-[1px_1px_0px_#111827] dark:shadow-[1px_1px_0px_#334155]'
                 }`}
               >
                 <span>{t.icon}</span>
@@ -402,7 +402,7 @@ export const ComicStoryBox: React.FC<ComicStoryBoxProps> = ({ initialCity }) => 
 
           {/* Era Filter */}
           <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 scrollbar-none">
-            <span className="text-[10px] font-mono font-black text-gray-500 uppercase tracking-wider flex-shrink-0 mr-1">
+            <span className="text-[10px] font-mono font-black text-gray-500 dark:text-slate-400 uppercase tracking-wider flex-shrink-0 mr-1">
               ERA:
             </span>
             {eras.map((e) => (
@@ -412,10 +412,10 @@ export const ComicStoryBox: React.FC<ComicStoryBoxProps> = ({ initialCity }) => 
                   setEra(e.id);
                   playComicSynth('pop');
                 }}
-                className={`px-2.5 py-1 rounded-xl border-2 border-[#111827] text-xs font-mono font-black flex items-center space-x-1 whitespace-nowrap transition-all ${
+                className={`px-2.5 py-1 rounded-xl border-2 border-[#111827] dark:border-[#CBD5E1] text-xs font-mono font-black flex items-center space-x-1 whitespace-nowrap transition-all ${
                   era === e.id
-                    ? 'bg-[#FF5722] text-white shadow-[2px_2px_0px_#111827] -translate-y-0.5'
-                    : 'bg-[#FDFBF7] text-gray-700 hover:bg-gray-100 shadow-[1px_1px_0px_#111827]'
+                    ? 'bg-[#FF5722] text-white shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] -translate-y-0.5'
+                    : 'bg-[#FDFBF7] dark:bg-[#0F172A] text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 shadow-[1px_1px_0px_#111827] dark:shadow-[1px_1px_0px_#334155]'
                 }`}
               >
                 <span>{e.icon}</span>
@@ -427,19 +427,19 @@ export const ComicStoryBox: React.FC<ComicStoryBoxProps> = ({ initialCity }) => 
       </div>
 
       {/* 3. Golden-Age Comic Book Issue Cover Plaque */}
-      <div className="bg-[#FFFDF8] border-[2.5px] border-[#111827] rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_#111827] relative overflow-hidden">
+      <div className="bg-[#FFFDF8] dark:bg-[#162033] border-[2.5px] border-[#111827] dark:border-[#CBD5E1] rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_#111827] dark:shadow-[4px_4px_0px_#334155] relative overflow-hidden">
         {/* Halftone Ben-Day dot pattern accent */}
-        <div className="absolute -right-8 -bottom-8 w-40 h-40 bg-[#FF5722]/10 rounded-full comic-halftone pointer-events-none" />
+        <div className="absolute -right-8 -bottom-8 w-40 h-40 bg-[#FF5722]/10 rounded-full comic-halftone comic-cover-halftone pointer-events-none" />
 
         {/* Vintage Issue Header */}
-        <div className="flex items-center justify-between gap-2 flex-wrap pb-2.5 mb-2.5 border-b-2 border-dashed border-[#111827]/30">
+        <div className="flex items-center justify-between gap-2 flex-wrap pb-2.5 mb-2.5 border-b-2 border-dashed border-[#111827]/30 dark:border-slate-500">
           <div className="flex items-center space-x-2">
-            <div className="bg-[#111827] text-white px-2 py-0.5 rounded font-mono font-black text-[10px] tracking-widest uppercase flex items-center space-x-1">
+            <div className="bg-[#111827] dark:bg-[#1B3FFF] text-white px-2 py-0.5 rounded font-mono font-black text-[10px] tracking-widest uppercase flex items-center space-x-1 border border-transparent dark:border-[#CBD5E1]">
               <span>VOL. 1</span>
               <span>•</span>
               <span>NO. 01</span>
             </div>
-            <span className="hidden sm:inline-block font-mono font-bold text-[9px] text-gray-500 tracking-tighter select-none">
+            <span className="hidden sm:inline-block font-mono font-bold text-[9px] text-gray-500 dark:text-slate-400 tracking-tighter select-none">
               ||| | ||||| |||
             </span>
             <span className={`px-2 py-0.5 rounded font-mono font-black text-[10px] border border-[#111827] uppercase ${
@@ -449,11 +449,11 @@ export const ComicStoryBox: React.FC<ComicStoryBoxProps> = ({ initialCity }) => 
             </span>
           </div>
 
-          <div className="flex items-center space-x-1.5 text-xs font-mono font-bold text-gray-600">
-            <span className="bg-gray-100 border border-[#111827] px-2 py-0.5 rounded uppercase">
+          <div className="flex items-center space-x-1.5 text-xs font-mono font-bold text-gray-600 dark:text-slate-200">
+            <span className="bg-gray-100 dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] px-2 py-0.5 rounded uppercase">
               {tone.toUpperCase()}
             </span>
-            <span className="bg-gray-100 border border-[#111827] px-2 py-0.5 rounded uppercase">
+            <span className="bg-gray-100 dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] px-2 py-0.5 rounded uppercase">
               {era.toUpperCase()}
             </span>
           </div>
@@ -462,15 +462,15 @@ export const ComicStoryBox: React.FC<ComicStoryBoxProps> = ({ initialCity }) => 
         {/* Story Title & Newsprint Tagline Ribbon */}
         <div className="space-y-1.5">
           <div className="flex items-center space-x-2 flex-wrap gap-y-1">
-            <span className="bg-[#FF5722] text-white px-2 py-0.5 rounded font-mono font-black text-[10px] uppercase border border-[#111827] tracking-wider">
+            <span className="bg-[#FF5722] text-white px-2 py-0.5 rounded font-mono font-black text-[10px] uppercase border border-[#111827] dark:border-[#CBD5E1] tracking-wider">
               {activeStory.cityName}
             </span>
-            <span className="text-xs font-mono font-bold text-gray-500 uppercase">
+            <span className="text-xs font-mono font-bold text-gray-500 dark:text-slate-400 uppercase">
               {activeStory.placeName}
             </span>
           </div>
 
-          <h2 className="text-2xl sm:text-3xl font-display font-black text-[#111827] tracking-tight leading-tight">
+          <h2 className="text-2xl sm:text-3xl font-display font-black text-[#111827] dark:text-[#F8FAFC] tracking-tight leading-tight">
             {activeStory.title}
           </h2>
 
@@ -494,10 +494,10 @@ export const ComicStoryBox: React.FC<ComicStoryBoxProps> = ({ initialCity }) => 
       </div>
 
       {/* Historical Sources Grounding Footer */}
-      <div className="bg-[#FFFDF7] border-2 border-[#111827] rounded-xl p-3 sm:p-3.5 shadow-[2px_2px_0px_#111827] flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-[#FFFDF7] dark:bg-[#162033] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl p-3 sm:p-3.5 shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center space-x-2">
-          <BookOpen className="w-4 h-4 text-gray-700" />
-          <span className="text-[11px] font-mono font-black text-gray-800 uppercase tracking-wider">
+          <BookOpen className="w-4 h-4 text-gray-700 dark:text-slate-300" />
+          <span className="text-[11px] font-mono font-black text-gray-800 dark:text-slate-200 uppercase tracking-wider">
             HISTORICAL SOURCES GROUNDING:
           </span>
         </div>
@@ -505,7 +505,7 @@ export const ComicStoryBox: React.FC<ComicStoryBoxProps> = ({ initialCity }) => 
           {activeStory.sources.map((src, i) => (
             <span 
               key={i} 
-              className="px-2 py-0.5 bg-white border border-[#111827] rounded text-[10px] font-mono font-bold text-gray-700 shadow-[1px_1px_0px_#111827]"
+              className="px-2 py-0.5 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded text-[10px] font-mono font-bold text-gray-700 dark:text-slate-200 shadow-[1px_1px_0px_#111827] dark:shadow-[1px_1px_0px_#334155]"
             >
               📜 {src}
             </span>

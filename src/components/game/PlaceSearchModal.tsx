@@ -48,11 +48,11 @@ const PlaceSearchModalComponent: React.FC<PlaceSearchModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 animate-in fade-in duration-200">
-      <div className="bg-[#FFFFFF] border-[2.5px] border-[#111827] rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col shadow-[8px_8px_0px_#111827] overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 animate-in fade-in duration-200">
+      <div className="bg-[#FFFFFF] dark:bg-[#162033] border-[2.5px] border-[#111827] dark:border-[#CBD5E1] rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col shadow-[8px_8px_0px_#111827] dark:shadow-[8px_8px_0px_#334155] overflow-hidden">
         
         {/* Header */}
-        <div className="p-4 sm:p-5 bg-[#1B3FFF] text-white flex items-center justify-between border-b-[2.5px] border-[#111827]">
+        <div className="p-4 sm:p-5 bg-[#1B3FFF] text-white flex items-center justify-between border-b-[2.5px] border-[#111827] dark:border-[#CBD5E1]">
           <div className="flex items-center space-x-2.5">
             <div className="w-10 h-10 rounded-2xl bg-[#FBBF24] border-2 border-[#111827] shadow-[2px_2px_0px_#111827] flex items-center justify-center text-xl text-[#111827]">
               🧭
@@ -81,21 +81,21 @@ const PlaceSearchModalComponent: React.FC<PlaceSearchModalProps> = ({
         </div>
 
         {/* Search Bar & Filters */}
-        <div className="p-3 sm:p-4 bg-[#FDFBF7] border-b-2 border-[#111827] space-y-2.5">
+        <div className="p-3 sm:p-4 bg-[#FDFBF7] dark:bg-[#0F172A] border-b-2 border-[#111827] dark:border-[#CBD5E1] space-y-2.5">
           <div className="relative">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-slate-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by landmark name, souk, bridge, oasis, tower, or district..."
-              className="w-full pl-10 pr-4 py-2.5 bg-white border-2 border-[#111827] rounded-xl font-mono text-xs font-bold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#1B3FFF] shadow-inner"
+              className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-[#162033] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-mono text-xs font-bold text-[#111827] dark:text-[#F8FAFC] dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B3FFF] shadow-inner"
               autoFocus
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#111827]"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#111827] dark:hover:text-[#F8FAFC]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -114,10 +114,10 @@ const PlaceSearchModalComponent: React.FC<PlaceSearchModalProps> = ({
               <button
                 key={cat.id}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`px-3 py-1.5 rounded-xl border-2 border-[#111827] text-[10px] font-mono font-black uppercase whitespace-nowrap transition-all ${
+                className={`px-3 py-1.5 rounded-xl border-2 border-[#111827] dark:border-[#CBD5E1] text-[10px] font-mono font-black uppercase whitespace-nowrap transition-all ${
                   selectedCategory === cat.id
-                    ? 'bg-[#111827] text-white shadow-[2px_2px_0px_#FBBF24] -translate-y-0.5'
-                    : 'bg-white text-gray-700 hover:bg-gray-100 shadow-[1px_1px_0px_#111827]'
+                    ? 'bg-[#111827] dark:bg-[#1B3FFF] text-white shadow-[2px_2px_0px_#FBBF24] -translate-y-0.5'
+                    : 'bg-white dark:bg-[#162033] text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 shadow-[1px_1px_0px_#111827] dark:shadow-[1px_1px_0px_#334155]'
                 }`}
               >
                 {cat.label}
@@ -127,7 +127,7 @@ const PlaceSearchModalComponent: React.FC<PlaceSearchModalProps> = ({
             {activeWaypoint && (
               <button
                 onClick={() => onSelectWaypoint(null)}
-                className="ml-auto px-2.5 py-1 bg-red-100 hover:bg-red-200 text-red-900 border border-[#111827] rounded-lg text-[9px] font-mono font-black flex items-center space-x-1 whitespace-nowrap"
+                className="ml-auto px-2.5 py-1 bg-red-100 dark:bg-red-950/80 hover:bg-red-200 dark:hover:bg-red-900 text-red-900 dark:text-red-100 border border-[#111827] dark:border-red-400 rounded-lg text-[9px] font-mono font-black flex items-center space-x-1 whitespace-nowrap"
               >
                 <X className="w-3 h-3" />
                 <span>CLEAR WAYPOINT</span>
@@ -141,10 +141,10 @@ const PlaceSearchModalComponent: React.FC<PlaceSearchModalProps> = ({
           {filteredLandmarks.length === 0 ? (
             <div className="py-12 text-center space-y-2">
               <span className="text-4xl">🔍</span>
-              <h3 className="font-display font-black text-lg text-[#111827]">
+              <h3 className="font-display font-black text-lg text-[#111827] dark:text-[#F8FAFC]">
                 No places match "{searchQuery}"
               </h3>
-              <p className="text-xs font-mono text-gray-500">
+              <p className="text-xs font-mono text-gray-500 dark:text-slate-400">
                 Try searching for "burj", "frame", "souk", "bridge", "camp", or "oasis".
               </p>
             </div>
@@ -155,24 +155,24 @@ const PlaceSearchModalComponent: React.FC<PlaceSearchModalProps> = ({
               return (
                 <div
                   key={landmark.id}
-                  className={`p-3.5 sm:p-4 rounded-2xl border-2 border-[#111827] transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                  className={`p-3.5 sm:p-4 rounded-2xl border-2 border-[#111827] dark:border-[#CBD5E1] transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                     isTargeted 
-                      ? 'bg-[#FEF3C7] shadow-[4px_4px_0px_#111827] -translate-y-0.5 ring-2 ring-[#F59E0B]' 
-                      : 'bg-white hover:bg-gray-50 shadow-[3px_3px_0px_#111827]'
+                      ? 'bg-[#FEF3C7] dark:bg-amber-950/60 shadow-[4px_4px_0px_#111827] dark:shadow-[4px_4px_0px_#334155] -translate-y-0.5 ring-2 ring-[#F59E0B]' 
+                      : 'bg-white dark:bg-[#0F172A] hover:bg-gray-50 dark:hover:bg-slate-800/80 shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155]'
                   }`}
                 >
                   {/* Left: Landmark Details */}
                   <div className="flex items-start space-x-3 flex-1">
-                    <div className="w-12 h-12 rounded-2xl bg-[#FDFBF7] border-2 border-[#111827] shadow-[2px_2px_0px_#111827] flex items-center justify-center text-2xl flex-shrink-0">
+                    <div className="w-12 h-12 rounded-2xl bg-[#FDFBF7] dark:bg-[#162033] border-2 border-[#111827] dark:border-[#CBD5E1] shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] flex items-center justify-center text-2xl flex-shrink-0">
                       {landmark.emoji}
                     </div>
 
                     <div className="space-y-0.5">
                       <div className="flex items-center space-x-1.5 flex-wrap">
-                        <span className="font-display font-black text-sm text-[#111827]">
+                        <span className="font-display font-black text-sm text-[#111827] dark:text-[#F8FAFC]">
                           {landmark.name}
                         </span>
-                        <span className="text-[9px] font-mono font-black uppercase px-1.5 py-0.2 rounded border border-[#111827] bg-[#EFF6FF] text-[#1B3FFF]">
+                        <span className="text-[9px] font-mono font-black uppercase px-1.5 py-0.2 rounded border border-[#111827] dark:border-blue-400 bg-[#EFF6FF] dark:bg-blue-950/80 text-[#1B3FFF] dark:text-blue-200">
                           {landmark.badge}
                         </span>
                         {isTargeted && (
@@ -182,16 +182,16 @@ const PlaceSearchModalComponent: React.FC<PlaceSearchModalProps> = ({
                         )}
                       </div>
 
-                      <div className="flex items-center space-x-2 text-[10px] font-mono text-gray-500">
-                        <span className="font-bold text-[#FF5722]">{landmark.district}</span>
+                      <div className="flex items-center space-x-2 text-[10px] font-mono text-gray-500 dark:text-slate-400">
+                        <span className="font-bold text-[#FF5722] dark:text-[#FF7A50]">{landmark.district}</span>
                         <span>•</span>
-                        <span className="font-black text-[#111827] flex items-center space-x-0.5">
-                          <MapPin className="w-3 h-3 text-[#1B3FFF]" />
+                        <span className="font-black text-[#111827] dark:text-[#F8FAFC] flex items-center space-x-0.5">
+                          <MapPin className="w-3 h-3 text-[#1B3FFF] dark:text-[#60A5FA]" />
                           <span>{landmark.distance}m away</span>
                         </span>
                       </div>
 
-                      <p className="text-[11px] font-mono text-gray-600 line-clamp-2 mt-0.5">
+                      <p className="text-[11px] font-mono text-gray-600 dark:text-slate-300 line-clamp-2 mt-0.5">
                         {landmark.description}
                       </p>
                     </div>
@@ -204,10 +204,10 @@ const PlaceSearchModalComponent: React.FC<PlaceSearchModalProps> = ({
                       onClick={() => {
                         onSelectWaypoint(isTargeted ? null : landmark);
                       }}
-                      className={`px-3 py-2 rounded-xl border-2 border-[#111827] font-mono font-black text-xs uppercase flex items-center space-x-1 shadow-[2px_2px_0px_#111827] active:translate-x-0.5 active:translate-y-0.5 transition-all min-h-[38px] ${
+                      className={`px-3 py-2 rounded-xl border-2 border-[#111827] dark:border-[#CBD5E1] font-mono font-black text-xs uppercase flex items-center space-x-1 shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] active:translate-x-0.5 active:translate-y-0.5 transition-all min-h-[38px] ${
                         isTargeted
                           ? 'bg-[#10B981] text-white hover:bg-emerald-600'
-                          : 'bg-[#FDFBF7] text-[#111827] hover:bg-amber-100'
+                          : 'bg-[#FDFBF7] dark:bg-[#162033] text-[#111827] dark:text-[#F8FAFC] hover:bg-amber-100 dark:hover:bg-slate-800'
                       }`}
                       title="Set GPS navigation beam"
                     >
@@ -221,7 +221,7 @@ const PlaceSearchModalComponent: React.FC<PlaceSearchModalProps> = ({
                         onTeleportTo(landmark);
                         onClose();
                       }}
-                      className="px-3.5 py-2 bg-[#FF5722] hover:bg-[#E64A19] text-white border-2 border-[#111827] rounded-xl font-display font-black text-xs uppercase tracking-wider flex items-center space-x-1.5 shadow-[2px_2px_0px_#111827] active:translate-x-0.5 active:translate-y-0.5 min-h-[38px]"
+                      className="px-3.5 py-2 bg-[#FF5722] hover:bg-[#E64A19] text-white border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-display font-black text-xs uppercase tracking-wider flex items-center space-x-1.5 shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] active:translate-x-0.5 active:translate-y-0.5 min-h-[38px]"
                     >
                       <span>🚀</span>
                       <span>TELEPORT</span>
@@ -234,7 +234,7 @@ const PlaceSearchModalComponent: React.FC<PlaceSearchModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-3 bg-[#FDFBF7] border-t-2 border-[#111827] flex items-center justify-between text-[10px] font-mono text-gray-600">
+        <div className="p-3 bg-[#FDFBF7] dark:bg-[#0F172A] border-t-2 border-[#111827] dark:border-[#CBD5E1] flex items-center justify-between text-[10px] font-mono text-gray-600 dark:text-slate-300">
           <div className="flex items-center space-x-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
             <span>Interactive Realtime Coordinates: (X: {Math.round(playerCoords.x)}, Z: {Math.round(playerCoords.z)})</span>

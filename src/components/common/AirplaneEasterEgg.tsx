@@ -230,9 +230,9 @@ export const AirplaneEasterEgg: React.FC<AirplaneEasterEggProps> = ({ disabled =
       </div>
 
       {/* Bottom Floating Comic Notification Decal */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 px-4 py-2 bg-white border-[2.5px] border-[#111827] rounded-xl shadow-[4px_4px_0px_#111827] flex items-center space-x-2 animate-bounce">
+      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 px-4 py-2 bg-white dark:bg-[#162033] border-[2.5px] border-[#111827] dark:border-[#CBD5E1] rounded-xl shadow-[4px_4px_0px_#111827] dark:shadow-[4px_4px_0px_#334155] flex items-center space-x-2 animate-bounce">
         <span className="text-xl">✈️</span>
-        <span className="font-mono font-black text-xs uppercase text-[#111827]">
+        <span className="font-mono font-black text-xs uppercase text-[#111827] dark:text-[#F8FAFC]">
           PHONE SHAKE DETECTED • SUPERSONIC POYALO FLYBY!
         </span>
       </div>

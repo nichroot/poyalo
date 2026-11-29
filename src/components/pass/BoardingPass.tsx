@@ -206,17 +206,17 @@ export const BoardingPass: React.FC<BoardingPassProps> = ({
           <span className="bg-[#FFA07A] text-[#111827] px-2 py-0.5 rounded font-mono font-black text-[11px] uppercase border border-[#111827]">
             TRAVEL TOKEN • BOARDING PASS
           </span>
-          <h1 className="text-2xl font-display font-black text-[#111827]">
+          <h1 className="text-2xl font-display font-black text-[#111827] dark:text-[#F8FAFC]">
             Digital Boarding Stub
           </h1>
         </div>
 
         <button
           onClick={() => setIsEditing(!isEditing)}
-          className={`px-3 py-2 rounded-xl border-2 border-[#111827] font-mono text-xs font-black flex items-center space-x-1.5 transition-all shadow-[2px_2px_0px_#111827] active:translate-x-0.5 active:translate-y-0.5 ${
+          className={`px-3 py-2 rounded-xl border-2 border-[#111827] dark:border-[#CBD5E1] font-mono text-xs font-black flex items-center space-x-1.5 transition-all shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] active:translate-x-0.5 active:translate-y-0.5 ${
             isEditing 
               ? 'bg-[#10B981] text-white hover:bg-emerald-600' 
-              : 'bg-white text-[#111827] hover:bg-gray-100'
+              : 'bg-white dark:bg-[#162033] text-[#111827] dark:text-[#F8FAFC] hover:bg-gray-100 dark:hover:bg-slate-800'
           }`}
         >
           {isEditing ? (
@@ -226,7 +226,7 @@ export const BoardingPass: React.FC<BoardingPassProps> = ({
             </>
           ) : (
             <>
-              <Edit3 className="w-3.5 h-3.5 text-[#1B3FFF]" />
+              <Edit3 className="w-3.5 h-3.5 text-[#1B3FFF] dark:text-[#60A5FA]" />
               <span>EDIT STUB</span>
             </>
           )}
@@ -235,14 +235,14 @@ export const BoardingPass: React.FC<BoardingPassProps> = ({
 
       {/* Quick Route Preset Bar (Visible when editing) */}
       {isEditing && (
-        <div className="bg-white border-2 border-[#111827] rounded-2xl p-3.5 shadow-[3px_3px_0px_#111827] space-y-2">
+        <div className="bg-white dark:bg-[#162033] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-2xl p-3.5 shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155] space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono font-black text-gray-500 uppercase">
+            <span className="text-[11px] font-mono font-black text-gray-500 dark:text-slate-400 uppercase">
               ⚡ QUICK ROUTE PRESETS:
             </span>
             <button
               onClick={handleResetDefaults}
-              className="text-[10px] font-mono text-red-600 hover:underline flex items-center space-x-1"
+              className="text-[10px] font-mono text-red-600 dark:text-red-400 hover:underline flex items-center space-x-1"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Reset Defaults</span>
@@ -253,7 +253,7 @@ export const BoardingPass: React.FC<BoardingPassProps> = ({
               <button
                 key={preset.name}
                 onClick={() => handleApplyPreset(preset)}
-                className="px-2.5 py-1 bg-[#FDFBF7] hover:bg-amber-100 border border-[#111827] rounded-lg text-[10px] font-mono font-bold text-[#111827] transition-colors"
+                className="px-2.5 py-1 bg-[#FDFBF7] dark:bg-[#0F172A] hover:bg-amber-100 dark:hover:bg-slate-800 border border-[#111827] dark:border-[#CBD5E1] rounded-lg text-[10px] font-mono font-bold text-[#111827] dark:text-[#F8FAFC] transition-colors"
               >
                 {preset.name}
               </button>
@@ -263,7 +263,7 @@ export const BoardingPass: React.FC<BoardingPassProps> = ({
       )}
 
       {/* The Neo-Brutalist Vertical Boarding Pass */}
-      <div className="relative bg-white border-[2.5px] border-[#111827] rounded-3xl overflow-hidden shadow-[6px_6px_0px_#111827] print:shadow-none">
+      <div className="relative bg-white dark:bg-[#162033] border-[2.5px] border-[#111827] dark:border-[#CBD5E1] rounded-3xl overflow-hidden shadow-[6px_6px_0px_#111827] dark:shadow-[6px_6px_0px_#334155] print:bg-white print:text-[#111827] print:border-[#111827] print:shadow-none">
         
         {/* Pass Top Section */}
         <div className="p-5 bg-[#1B3FFF] text-white space-y-4">
@@ -399,24 +399,26 @@ export const BoardingPass: React.FC<BoardingPassProps> = ({
         </div>
 
         {/* Middle Boarding & Cabin Details Grid */}
-        <div className="p-4 bg-white grid grid-cols-2 gap-3 border-b-2 border-[#111827]">
-          <div className="p-2.5 bg-[#FDFBF7] rounded-xl border border-gray-200">
-            <span className="text-[10px] font-mono text-gray-500 font-bold block">FLIGHT STATUS</span>
-            <span className="text-sm font-mono font-black text-emerald-600">CONFIRMED • ZONE 1</span>
-            <p className="text-[9px] font-mono text-gray-500">Boarding on schedule</p>
+        <div className="p-4 bg-white dark:bg-[#162033] print:bg-white grid grid-cols-2 gap-3 border-b-2 border-[#111827] dark:border-[#CBD5E1] print:border-[#111827]">
+          <div className="p-2.5 bg-[#FDFBF7] dark:bg-[#0F172A] print:bg-[#FDFBF7] rounded-xl border border-gray-200 dark:border-slate-700">
+            <span className="text-[10px] font-mono text-gray-500 dark:text-slate-400 font-bold block">FLIGHT STATUS</span>
+            <span className="text-sm font-mono font-black text-emerald-600 dark:text-emerald-400">CONFIRMED • ZONE 1</span>
+            <p className="text-[9px] font-mono text-gray-500 dark:text-slate-400">Boarding on schedule</p>
           </div>
 
-          <div className="p-2.5 bg-[#FDFBF7] rounded-xl border border-gray-200">
-            <span className="text-[10px] font-mono text-gray-500 font-bold block">CABIN & BAGGAGE</span>
-            <span className="text-sm font-mono font-black text-[#1B3FFF]">1 CARRY-ON + 1 PERSONAL</span>
-            <p className="text-[9px] font-mono text-gray-500">Max 7kg overhead bin</p>
+          <div className="p-2.5 bg-[#FDFBF7] dark:bg-[#0F172A] print:bg-[#FDFBF7] rounded-xl border border-gray-200 dark:border-slate-700">
+            <span className="text-[10px] font-mono text-gray-500 dark:text-slate-400 font-bold block">CABIN & BAGGAGE</span>
+            <span className="text-sm font-mono font-black text-[#1B3FFF] dark:text-[#60A5FA]">1 CARRY-ON + 1 PERSONAL</span>
+            <p className="text-[9px] font-mono text-gray-500 dark:text-slate-400">Max 7kg overhead bin</p>
           </div>
         </div>
 
         {/* Official 180-Day Passport Security Seal */}
         {passData.passportSync ? (
-          <div className={`p-3.5 border-b-2 border-[#111827] flex items-center justify-between transition-colors ${
-            passData.passportSync.isValid ? 'bg-[#F0FDF4]' : 'bg-[#FEF2F2]'
+          <div className={`p-3.5 border-b-2 border-[#111827] dark:border-[#CBD5E1] flex items-center justify-between transition-colors ${
+            passData.passportSync.isValid
+              ? 'bg-[#F0FDF4] dark:bg-emerald-950/60 print:bg-[#F0FDF4]'
+              : 'bg-[#FEF2F2] dark:bg-red-950/60 print:bg-[#FEF2F2]'
           }`}>
             <div className="flex items-center space-x-2.5">
               <span className="text-2xl flex-shrink-0">
@@ -424,7 +426,7 @@ export const BoardingPass: React.FC<BoardingPassProps> = ({
               </span>
               <div>
                 <div className="flex items-center space-x-1.5 flex-wrap">
-                  <span className="text-[9px] font-mono font-black uppercase tracking-wider text-[#111827]">
+                  <span className="text-[9px] font-mono font-black uppercase tracking-wider text-[#111827] dark:text-[#F8FAFC] print:text-[#111827]">
                     {passData.passportSync.isValid ? '180-DAY IMMIGRATION COMPLIANCE SEAL' : 'BORDER CONTROL WARNING'}
                   </span>
                   <span className={`text-[8px] font-mono font-black px-1.5 py-0.2 rounded border border-[#111827] ${
@@ -433,90 +435,90 @@ export const BoardingPass: React.FC<BoardingPassProps> = ({
                     {passData.passportSync.isValid ? 'PASSED' : 'DENIED'}
                   </span>
                 </div>
-                <p className="text-[11px] font-mono font-black text-[#111827] mt-0.5">
+                <p className="text-[11px] font-mono font-black text-[#111827] dark:text-[#F8FAFC] print:text-[#111827] mt-0.5">
                   {passData.passportSync.daysRemaining} Days Buffer • {passData.passportSync.nationality} ➔ {passData.passportSync.destinationCountry}
                 </p>
-                <span className="text-[9px] font-mono text-gray-500">
+                <span className="text-[9px] font-mono text-gray-500 dark:text-slate-300 print:text-gray-500">
                   Verified via POYALO Deterministic Engine
                 </span>
               </div>
             </div>
 
             <div className="text-right flex-shrink-0">
-              <span className="text-[8px] font-mono font-bold text-gray-500 uppercase block">VISA ADVISORY</span>
-              <span className="text-[10px] font-mono font-black text-[#1B3FFF] max-w-[90px] truncate block">
+              <span className="text-[8px] font-mono font-bold text-gray-500 dark:text-slate-300 uppercase block">VISA ADVISORY</span>
+              <span className="text-[10px] font-mono font-black text-[#1B3FFF] dark:text-[#60A5FA] max-w-[90px] truncate block">
                 {passData.passportSync.visaStatus}
               </span>
             </div>
           </div>
         ) : (
-          <div className="p-3 bg-[#FEF3C7] border-b-2 border-[#111827] flex items-center justify-between text-amber-950">
+          <div className="p-3 bg-[#FEF3C7] dark:bg-amber-950/60 border-b-2 border-[#111827] dark:border-[#CBD5E1] flex items-center justify-between text-amber-950 dark:text-amber-100">
             <div className="flex items-center space-x-2">
-              <ShieldCheck className="w-4 h-4 text-amber-800 flex-shrink-0" />
+              <ShieldCheck className="w-4 h-4 text-amber-800 dark:text-amber-300 flex-shrink-0" />
               <div>
                 <span className="text-[10px] font-mono font-black block">
                   PASSPORT NOT SYNCED YET
                 </span>
-                <span className="text-[9px] font-mono text-amber-900">
+                <span className="text-[9px] font-mono text-amber-900 dark:text-amber-200">
                   Verify 180-day rule on Visa Check tab to stamp ticket
                 </span>
               </div>
             </div>
-            <span className="text-[8px] font-mono font-black bg-white px-2 py-0.5 rounded border border-amber-300 uppercase">
+            <span className="text-[8px] font-mono font-black bg-white dark:bg-[#0F172A] text-[#111827] dark:text-[#F8FAFC] px-2 py-0.5 rounded border border-amber-300 dark:border-amber-500 uppercase">
               1-TAP SYNC
             </span>
           </div>
         )}
 
         {/* Perforated Tear Line with Circular Notches */}
-        <div className="relative py-2 bg-white flex items-center justify-center">
+        <div className="relative py-2 bg-white dark:bg-[#162033] print:bg-white flex items-center justify-center">
           {/* Left circular cutout notch */}
-          <div className="absolute -left-3.5 top-1/2 -translate-y-1/2 w-7 h-7 bg-[#FDFBF7] border-[2.5px] border-[#111827] rounded-full" />
+          <div className="absolute -left-3.5 top-1/2 -translate-y-1/2 w-7 h-7 bg-[#FDFBF7] dark:bg-[#0B1120] print:bg-white border-[2.5px] border-[#111827] dark:border-[#CBD5E1] print:border-[#111827] rounded-full" />
           
           {/* Dashed perforation */}
-          <div className="w-[85%] border-b-2 border-dashed border-[#111827]" />
+          <div className="w-[85%] border-b-2 border-dashed border-[#111827] dark:border-[#94A3B8] print:border-[#111827]" />
 
           {/* Right circular cutout notch */}
-          <div className="absolute -right-3.5 top-1/2 -translate-y-1/2 w-7 h-7 bg-[#FDFBF7] border-[2.5px] border-[#111827] rounded-full" />
+          <div className="absolute -right-3.5 top-1/2 -translate-y-1/2 w-7 h-7 bg-[#FDFBF7] dark:bg-[#0B1120] print:bg-white border-[2.5px] border-[#111827] dark:border-[#CBD5E1] print:border-[#111827] rounded-full" />
         </div>
 
         {/* Bottom Stub: QR Code & Verification */}
-        <div className="p-5 bg-[#FDFBF7] flex items-center justify-between">
+        <div className="p-5 bg-[#FDFBF7] dark:bg-[#0F172A] print:bg-[#FDFBF7] flex items-center justify-between">
           <div className="space-y-1.5 flex-1 pr-3">
-            <span className="text-[10px] font-mono font-black text-gray-500 uppercase block">
+            <span className="text-[10px] font-mono font-black text-gray-500 dark:text-slate-400 uppercase block">
               OFFICIAL VERIFICATION
             </span>
-            <div className="flex items-center space-x-1.5 text-xs font-mono font-black text-[#111827]">
-              <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+            <div className="flex items-center space-x-1.5 text-xs font-mono font-black text-[#111827] dark:text-[#F8FAFC] print:text-[#111827]">
+              <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
               {isEditing ? (
                 <input
                   type="text"
                   value={passData.verificationStatus}
                   onChange={(e) => setPassData({ ...passData, verificationStatus: e.target.value.toUpperCase() })}
-                  className="bg-white border border-gray-300 px-1 py-0.5 rounded text-[10px] font-mono font-bold w-full uppercase"
+                  className="bg-white dark:bg-[#162033] text-[#111827] dark:text-[#F8FAFC] border border-gray-300 dark:border-slate-600 px-1 py-0.5 rounded text-[10px] font-mono font-bold w-full uppercase"
                 />
               ) : (
                 <span className="truncate">{passData.verificationStatus}</span>
               )}
             </div>
             
-            <p className="text-[10px] font-mono text-gray-500 flex items-center space-x-1">
+            <p className="text-[10px] font-mono text-gray-500 dark:text-slate-400 flex items-center space-x-1">
               <span>Booking Ref:</span>
               {isEditing ? (
                 <input
                   type="text"
                   value={passData.bookingRef}
                   onChange={(e) => setPassData({ ...passData, bookingRef: e.target.value.toUpperCase() })}
-                  className="bg-white border border-gray-300 px-1 py-0.2 rounded text-[10px] font-mono font-black w-28 uppercase"
+                  className="bg-white dark:bg-[#162033] text-[#111827] dark:text-[#F8FAFC] border border-gray-300 dark:border-slate-600 px-1 py-0.2 rounded text-[10px] font-mono font-black w-28 uppercase"
                 />
               ) : (
-                <strong className="text-[#111827] font-black">{passData.bookingRef}</strong>
+                <strong className="text-[#111827] dark:text-[#F8FAFC] print:text-[#111827] font-black">{passData.bookingRef}</strong>
               )}
             </p>
           </div>
 
-          {/* Retro QR Block */}
-          <div className="w-16 h-16 bg-white border-2 border-[#111827] rounded-xl p-1 shadow-[2px_2px_0px_#111827] flex items-center justify-center flex-shrink-0">
+          {/* Retro QR Block (Always crisp white background for high scannability) */}
+          <div className="w-16 h-16 bg-white border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl p-1 shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] flex items-center justify-center flex-shrink-0">
             <QrCode className="w-12 h-12 text-[#111827]" />
           </div>
         </div>
@@ -524,10 +526,10 @@ export const BoardingPass: React.FC<BoardingPassProps> = ({
       </div>
 
       {/* Action Buttons Grid */}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-2.5 print:hidden">
         <button 
           onClick={handleSharePass}
-          className="py-3 px-3 bg-[#111827] text-white border-2 border-[#111827] rounded-xl font-display font-black text-xs uppercase tracking-wider shadow-[3px_3px_0px_#FF5722] flex items-center justify-center space-x-2 active:translate-x-0.5 active:translate-y-0.5 transition-all min-h-[48px]"
+          className="py-3 px-3 bg-[#111827] dark:bg-[#1B3FFF] text-white border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-display font-black text-xs uppercase tracking-wider shadow-[3px_3px_0px_#FF5722] flex items-center justify-center space-x-2 active:translate-x-0.5 active:translate-y-0.5 transition-all min-h-[48px]"
         >
           {copied ? (
             <>
@@ -544,21 +546,21 @@ export const BoardingPass: React.FC<BoardingPassProps> = ({
 
         <button 
           onClick={() => window.print()}
-          className="py-3 px-3 bg-white text-[#111827] border-2 border-[#111827] rounded-xl font-display font-black text-xs uppercase tracking-wider shadow-[3px_3px_0px_#111827] flex items-center justify-center space-x-2 active:translate-x-0.5 active:translate-y-0.5 transition-all hover:bg-gray-50 min-h-[48px]"
+          className="py-3 px-3 bg-white dark:bg-[#162033] text-[#111827] dark:text-[#F8FAFC] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-display font-black text-xs uppercase tracking-wider shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155] flex items-center justify-center space-x-2 active:translate-x-0.5 active:translate-y-0.5 transition-all hover:bg-gray-50 dark:hover:bg-slate-800 min-h-[48px]"
         >
-          <Printer className="w-4 h-4 text-[#1B3FFF]" />
+          <Printer className="w-4 h-4 text-[#1B3FFF] dark:text-[#60A5FA]" />
           <span>PRINT / PDF</span>
         </button>
       </div>
 
       {/* Creator Attribution */}
-      <div className="text-center pt-2 text-[11px] font-mono text-gray-500">
+      <div className="text-center pt-2 text-[11px] font-mono text-gray-500 dark:text-slate-400 print:hidden">
         made with <span className="text-red-500 font-bold">♥</span> by{' '}
         <a
           href="https://www.instagram.com/nichroot/"
           target="_blank"
           rel="noopener noreferrer"
-          className="font-black text-[#111827] hover:text-[#1B3FFF] underline decoration-1 hover:decoration-[#1B3FFF] transition-colors"
+          className="font-black text-[#111827] dark:text-[#F8FAFC] hover:text-[#1B3FFF] dark:hover:text-[#60A5FA] underline decoration-1 hover:decoration-[#1B3FFF] transition-colors"
         >
           nichroot
         </a>{' '}
@@ -567,7 +569,7 @@ export const BoardingPass: React.FC<BoardingPassProps> = ({
           href="https://www.instagram.com/m_farshi__"
           target="_blank"
           rel="noopener noreferrer"
-          className="font-black text-[#111827] hover:text-[#1B3FFF] underline decoration-1 hover:decoration-[#1B3FFF] transition-colors"
+          className="font-black text-[#111827] dark:text-[#F8FAFC] hover:text-[#1B3FFF] dark:hover:text-[#60A5FA] underline decoration-1 hover:decoration-[#1B3FFF] transition-colors"
         >
           farshi
         </a>

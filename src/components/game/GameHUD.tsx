@@ -109,41 +109,41 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
 
   return (
     <>
-      {/* Top Left: Clean Consolidated Status Bar (Zero Clutter on 375px Mobile) */}
-      <div className="absolute top-2 left-2 sm:top-3 sm:left-3 z-30 flex items-center gap-1 sm:gap-1.5 pointer-events-auto">
+      {/* Top Left: Clean Consolidated Status Bar (Zero Overlap on 375px Mobile Fullscreen) */}
+      <div className="absolute top-2 left-1.5 sm:top-3 sm:left-3 z-30 flex items-center gap-1 sm:gap-1.5 pointer-events-auto">
         {isFullscreen && onShowNavigationBars && (
           <button
             type="button"
             onClick={onShowNavigationBars}
             title="Show App Navigation Bars"
             aria-label="Show App Navigation Bars"
-            className="w-7 h-7 sm:w-8 sm:h-8 bg-[#FBBF24] hover:bg-amber-300 text-[#111827] border-2 border-[#111827] rounded-xl shadow-[2px_2px_0px_#111827] flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5 transition-transform flex-shrink-0"
+            className="w-7 h-7 sm:w-8 sm:h-8 bg-[#FBBF24] hover:bg-amber-300 text-[#111827] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5 transition-transform flex-shrink-0"
           >
             <Menu className="w-3.5 h-3.5 stroke-[2.5]" />
           </button>
         )}
 
-        <div className="bg-white border-2 border-[#111827] px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-xl shadow-[2.5px_2.5px_0px_#111827] flex items-center space-x-1 sm:space-x-2">
+        <div className="bg-white dark:bg-[#162033] border-2 border-[#111827] dark:border-[#CBD5E1] px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-xl shadow-[2.5px_2.5px_0px_#111827] dark:shadow-[2.5px_2.5px_0px_#334155] flex items-center space-x-1 sm:space-x-2">
           {/* Score */}
           <div className="flex items-center space-x-0.5 sm:space-x-1" title="Adventure Points">
-            <span className="text-[11px] sm:text-xs">🪙</span>
-            <span className="font-mono font-black text-[10px] sm:text-xs text-[#111827]">{score}</span>
+            <span className="text-[10px] sm:text-xs">🪙</span>
+            <span className="font-mono font-black text-[10px] sm:text-xs text-[#111827] dark:text-[#F8FAFC]">{score}</span>
           </div>
 
-          <div className="w-[1px] sm:w-[1.5px] h-3 bg-gray-300" />
+          <div className="hidden sm:block w-[1.5px] h-3 bg-gray-300 dark:bg-slate-600" />
 
           {/* Pearls */}
           <div className="flex items-center space-x-0.5 sm:space-x-1" title="Pearls Collected">
-            <span className="text-[11px] sm:text-xs">🦪</span>
-            <span className="font-mono font-black text-[10px] sm:text-xs text-[#1B3FFF]">
+            <span className="text-[10px] sm:text-xs">🦪</span>
+            <span className="font-mono font-black text-[10px] sm:text-xs text-[#1B3FFF] dark:text-[#60A5FA]">
               {pearlsCollected}/{totalPearls}
             </span>
           </div>
 
           {/* Discovered Landmarks */}
-          <div className="w-[1px] sm:w-[1.5px] h-3 bg-gray-300" />
+          <div className="hidden sm:block w-[1.5px] h-3 bg-gray-300 dark:bg-slate-600" />
           <div className="flex items-center space-x-0.5 sm:space-x-1" title="Landmarks Discovered">
-            <span className="text-[11px] sm:text-xs">📍</span>
+            <span className="text-[10px] sm:text-xs">📍</span>
             <span className="font-mono font-black text-[10px] sm:text-xs text-[#10B981]">
               {discoveredLandmarksCount}/{WORLD_LANDMARKS.filter(l => l.category !== 'interactive').length}
             </span>
@@ -156,14 +156,14 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
             type="button"
             onClick={() => setShowEmotePicker(!showEmotePicker)}
             title="Express Yourself"
-            className="w-7 h-7 sm:w-8 sm:h-8 bg-white hover:bg-amber-100 border-2 border-[#111827] rounded-xl shadow-[2px_2px_0px_#111827] flex items-center justify-center text-xs active:translate-x-0.5 active:translate-y-0.5 transition-transform"
+            className="w-7 h-7 sm:w-8 sm:h-8 bg-white dark:bg-[#162033] hover:bg-amber-100 dark:hover:bg-slate-800 border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] flex items-center justify-center text-xs active:translate-x-0.5 active:translate-y-0.5 transition-transform"
           >
             <Smile className="w-3.5 h-3.5 text-[#FF5722]" />
           </button>
 
           {/* Discrete Emote Popup */}
           {showEmotePicker && (
-            <div className="absolute top-9 left-0 bg-white border-2 border-[#111827] p-1.5 rounded-xl shadow-[3px_3px_0px_#111827] flex flex-col gap-1 z-40 w-32 sm:w-36">
+            <div className="absolute top-9 left-0 bg-white dark:bg-[#162033] border-2 border-[#111827] dark:border-[#CBD5E1] p-1.5 rounded-xl shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155] flex flex-col gap-1 z-40 w-32 sm:w-36">
               {emotes.map((em) => (
                 <button
                   key={em}
@@ -171,7 +171,7 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
                     onSendEmote(em);
                     setShowEmotePicker(false);
                   }}
-                  className="px-2 py-1 text-left bg-[#FDFBF7] hover:bg-[#FBBF24] rounded-lg text-[10px] sm:text-[11px] font-mono font-bold text-[#111827] transition-colors"
+                  className="px-2 py-1 text-left bg-[#FDFBF7] dark:bg-[#0F172A] hover:bg-[#FBBF24] hover:text-[#111827] rounded-lg text-[10px] sm:text-[11px] font-mono font-bold text-[#111827] dark:text-[#F8FAFC] transition-colors"
                 >
                   {em}
                 </button>
@@ -185,11 +185,11 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
           <button
             type="button"
             onClick={onOpenRoleplayDrawer}
-            title="Roleplay Plaza, Room Invite & Online Players"
-            className="h-7 sm:h-8 px-2 bg-white hover:bg-emerald-50 border-2 border-[#111827] rounded-xl shadow-[2px_2px_0px_#111827] flex items-center gap-1 font-mono font-black text-[10px] sm:text-[11px] text-[#111827] active:translate-x-0.5 active:translate-y-0.5 transition-transform"
+            title="Roleplay Plaza, Room Invite & Online Players (P)"
+            className="h-7 sm:h-8 px-1.5 sm:px-2 bg-white dark:bg-[#162033] hover:bg-emerald-50 dark:hover:bg-slate-800 border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] flex items-center gap-1 font-mono font-black text-[10px] sm:text-[11px] text-[#111827] dark:text-[#F8FAFC] active:translate-x-0.5 active:translate-y-0.5 transition-transform"
           >
             <span
-              className={`w-2 h-2 rounded-full border border-[#111827] ${
+              className={`w-2 h-2 rounded-full border border-[#111827] dark:border-[#CBD5E1] ${
                 connectionMode === 'live-ws'
                   ? 'bg-[#10B981] animate-pulse'
                   : connectionMode === 'connecting'
@@ -199,22 +199,22 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
                   : 'bg-[#38BDF8]'
               }`}
             />
-            <Users className="w-3 h-3 text-[#1B3FFF]" />
+            <Users className="hidden sm:block w-3 h-3 text-[#1B3FFF] dark:text-[#60A5FA]" />
             <span>{livePlayers.length + 1}</span>
           </button>
         )}
       </div>
 
       {/* Top Right: Places Search, Free-Look & Atmosphere Switcher */}
-      <div className="absolute top-2 right-2 sm:top-3 sm:right-3 z-30 flex items-center space-x-1 sm:space-x-1.5 pointer-events-auto">
+      <div className="absolute top-2 right-1.5 sm:top-3 sm:right-3 z-30 flex items-center space-x-1 sm:space-x-1.5 pointer-events-auto">
         {/* Search Places Button */}
         {onOpenPlaceSearch && (
           <button
             onClick={onOpenPlaceSearch}
             title="Search Places, Landmarks & GPS Teleports (M)"
-            className="px-2 sm:px-2.5 py-1 sm:py-1.5 bg-[#FF5722] hover:bg-[#E64A19] text-white border-2 border-[#111827] rounded-xl font-display font-black text-[11px] sm:text-xs uppercase shadow-[2px_2px_0px_#111827] active:translate-x-0.5 active:translate-y-0.5 flex items-center space-x-1 transition-all"
+            className="w-7 h-7 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 bg-[#FF5722] hover:bg-[#E64A19] text-white border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-display font-black text-[11px] sm:text-xs uppercase shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] active:translate-x-0.5 active:translate-y-0.5 flex items-center justify-center sm:space-x-1 transition-all"
           >
-            <Search className="w-3 h-3 stroke-[2.5]" />
+            <Search className="w-3.5 h-3.5 sm:w-3 sm:h-3 stroke-[2.5]" />
             <span className="hidden sm:inline">PLACES</span>
             <span className="hidden lg:inline font-mono text-[10px] opacity-85">[M]</span>
           </button>
@@ -225,24 +225,24 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
           <button
             onClick={onToggleTimeOfDay}
             title="Toggle Day / Sunset / Night (V)"
-            className="px-2 sm:px-2.5 py-1 sm:py-1.5 bg-white hover:bg-amber-50 border-2 border-[#111827] rounded-xl font-mono font-black text-[10px] sm:text-[11px] shadow-[2px_2px_0px_#111827] active:translate-x-0.5 active:translate-y-0.5 flex items-center space-x-1 transition-all"
+            className="w-7 h-7 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 bg-white dark:bg-[#162033] hover:bg-amber-50 dark:hover:bg-slate-800 border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-mono font-black text-[10px] sm:text-[11px] shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] active:translate-x-0.5 active:translate-y-0.5 flex items-center justify-center sm:space-x-1 transition-all"
           >
             {timeOfDay === 'day' && (
               <>
                 <Sun className="w-3 h-3 text-amber-500 fill-amber-400" />
-                <span className="text-gray-900 hidden sm:inline">DAY</span>
+                <span className="text-gray-900 dark:text-[#F8FAFC] hidden sm:inline">DAY</span>
               </>
             )}
             {timeOfDay === 'sunset' && (
               <>
                 <Sunset className="w-3 h-3 text-orange-500 fill-orange-400" />
-                <span className="text-orange-950 hidden sm:inline">SUNSET</span>
+                <span className="text-orange-950 dark:text-orange-200 hidden sm:inline">SUNSET</span>
               </>
             )}
             {timeOfDay === 'night' && (
               <>
-                <Moon className="w-3 h-3 text-indigo-500 fill-indigo-400" />
-                <span className="text-indigo-950 hidden sm:inline">NIGHT</span>
+                <Moon className="w-3 h-3 text-indigo-500 dark:text-indigo-300 fill-indigo-400" />
+                <span className="text-indigo-950 dark:text-indigo-200 hidden sm:inline">NIGHT</span>
               </>
             )}
           </button>
@@ -255,10 +255,10 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
             onClick={onTogglePointerLock}
             title={isPointerLocked ? 'Release Mouse Look (ESC / L)' : '360° Mouse Free-Look Mode (L)'}
             aria-label="Toggle 360 Free-Look Camera"
-            className={`hidden md:flex items-center gap-1 h-8 px-2 border-2 border-[#111827] rounded-xl shadow-[2px_2px_0px_#111827] font-mono font-black text-[10px] active:translate-x-0.5 active:translate-y-0.5 transition-all ${
+            className={`hidden md:flex items-center gap-1 h-8 px-2 border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] font-mono font-black text-[10px] active:translate-x-0.5 active:translate-y-0.5 transition-all ${
               isPointerLocked
                 ? 'bg-[#10B981] text-white'
-                : 'bg-white hover:bg-emerald-50 text-[#111827]'
+                : 'bg-white dark:bg-[#162033] hover:bg-emerald-50 dark:hover:bg-slate-800 text-[#111827] dark:text-[#F8FAFC]'
             }`}
           >
             <Crosshair className="w-3.5 h-3.5" />
@@ -273,12 +273,12 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
             onClick={onToggleFullscreen}
             title={isFullscreen ? 'Exit Fullscreen (F)' : 'Fullscreen Immersive Mode (F)'}
             aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
-            className="w-7 h-7 sm:w-8 sm:h-8 bg-white hover:bg-blue-50 text-[#111827] border-2 border-[#111827] rounded-xl shadow-[2px_2px_0px_#111827] flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5 transition-transform"
+            className="w-7 h-7 sm:w-8 sm:h-8 bg-white dark:bg-[#162033] hover:bg-blue-50 dark:hover:bg-slate-800 text-[#111827] dark:text-[#F8FAFC] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5 transition-transform"
           >
             {isFullscreen ? (
-              <Minimize2 className="w-3.5 h-3.5 text-[#1B3FFF]" />
+              <Minimize2 className="w-3.5 h-3.5 text-[#1B3FFF] dark:text-[#60A5FA]" />
             ) : (
-              <Maximize2 className="w-3.5 h-3.5 text-[#1B3FFF]" />
+              <Maximize2 className="w-3.5 h-3.5 text-[#1B3FFF] dark:text-[#60A5FA]" />
             )}
           </button>
         )}
@@ -301,10 +301,10 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
       <div 
         onClick={onOpenPlaceSearch}
         title="Tactical Radar (Click or press M to open Place Search)"
-        className="absolute top-11 right-2 sm:top-14 sm:right-3 z-20 w-14 h-14 sm:w-24 sm:h-24 lg:w-28 lg:h-28 bg-[#FDFBF7]/95 border-2 border-[#111827] rounded-xl sm:rounded-2xl shadow-[2.5px_2.5px_0px_#111827] overflow-hidden backdrop-blur-sm cursor-pointer pointer-events-auto hover:scale-105 active:scale-95 transition-transform"
+        className="absolute top-11 right-2 sm:top-14 sm:right-3 z-20 w-14 h-14 sm:w-24 sm:h-24 lg:w-28 lg:h-28 bg-[#FDFBF7]/95 dark:bg-[#0F172A]/95 border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl sm:rounded-2xl shadow-[2.5px_2.5px_0px_#111827] dark:shadow-[2.5px_2.5px_0px_#334155] overflow-hidden backdrop-blur-sm cursor-pointer pointer-events-auto hover:scale-105 active:scale-95 transition-transform"
       >
         {/* North Indicator */}
-        <div className="absolute top-0.5 left-1 text-[6px] sm:text-[7px] font-mono font-black text-[#111827]/70 select-none pointer-events-none">
+        <div className="absolute top-0.5 left-1 text-[6px] sm:text-[7px] font-mono font-black text-[#111827]/70 dark:text-slate-300 select-none pointer-events-none">
           N▲
         </div>
 
@@ -422,8 +422,8 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
 
         {/* 1. Active GPS Waypoint Banner */}
         {activeWaypoint && (
-          <div className="px-3 py-1 bg-white border-2 border-[#111827] rounded-full shadow-[2.5px_2.5px_0px_#111827] font-mono font-black text-xs flex items-center space-x-1.5 text-[#111827] pointer-events-auto max-w-full">
-            <Compass className="w-3 h-3 text-[#1B3FFF] animate-spin flex-shrink-0" />
+          <div className="px-3 py-1 bg-white dark:bg-[#162033] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-full shadow-[2.5px_2.5px_0px_#111827] dark:shadow-[2.5px_2.5px_0px_#334155] font-mono font-black text-xs flex items-center space-x-1.5 text-[#111827] dark:text-[#F8FAFC] pointer-events-auto max-w-full">
+            <Compass className="w-3 h-3 text-[#1B3FFF] dark:text-[#60A5FA] animate-spin flex-shrink-0" />
             <span className="truncate max-w-[110px] sm:max-w-xs text-[10px] sm:text-[11px]">
               {activeWaypoint.emoji} {activeWaypoint.name.toUpperCase()}
             </span>
@@ -433,7 +433,7 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
             {onClearWaypoint && (
               <button
                 onClick={onClearWaypoint}
-                className="text-gray-400 hover:text-red-600 p-0.5 ml-0.5 flex-shrink-0"
+                className="text-gray-400 hover:text-red-600 dark:hover:text-red-400 p-0.5 ml-0.5 flex-shrink-0"
                 title="Clear GPS Waypoint"
               >
                 <X className="w-3 h-3" />
@@ -444,7 +444,7 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
 
         {/* 2. Comic Discovery / Reward Badge (NO MORE CUTOFFS — wraps cleanly & scales to fit 375px!) */}
         {activeBadge && (
-          <div className="px-3 py-1 bg-[#FF5722] text-white border-2 border-[#111827] rounded-2xl shadow-[3px_3px_0px_#111827] font-comic text-xs sm:text-sm flex items-center justify-center space-x-1.5 animate-bounce pointer-events-none max-w-full text-center">
+          <div className="px-3 py-1 bg-[#FF5722] text-white border-2 border-[#111827] dark:border-[#CBD5E1] rounded-2xl shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155] font-comic text-xs sm:text-sm flex items-center justify-center space-x-1.5 animate-bounce pointer-events-none max-w-full text-center">
             <span className="text-sm flex-shrink-0">{activeBadge.icon}</span>
             <span className="tracking-wide break-words line-clamp-1">{activeBadge.text}</span>
           </div>
@@ -452,8 +452,8 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
 
         {/* 3. Non-intrusive Cultural Fact Card (Fits 100% within mobile viewport) */}
         {unlockedItem && (
-          <div className="w-full max-w-sm bg-[#FEF3C7] border-2 border-[#111827] rounded-xl p-2 sm:p-2.5 shadow-[3px_3px_0px_#111827] flex items-center space-x-2 pointer-events-auto animate-bounce transition-all">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white border border-[#111827] flex items-center justify-center text-sm sm:text-base flex-shrink-0">
+          <div className="w-full max-w-sm bg-[#FEF3C7] dark:bg-amber-950/90 border-2 border-[#111827] dark:border-amber-400 rounded-xl p-2 sm:p-2.5 shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155] flex items-center space-x-2 pointer-events-auto animate-bounce transition-all">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] flex items-center justify-center text-sm sm:text-base flex-shrink-0">
               {unlockedItem.emoji}
             </div>
             <div className="flex-1 min-w-0">
@@ -461,18 +461,18 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
                 <span className="bg-[#10B981] text-white text-[9px] font-mono font-black px-1.5 py-0.2 rounded border border-[#111827]">
                   +{unlockedItem.points} PTS
                 </span>
-                <h4 className="font-display font-black text-xs text-[#111827] truncate">
+                <h4 className="font-display font-black text-xs text-[#111827] dark:text-amber-100 truncate">
                   {unlockedItem.name}
                 </h4>
               </div>
-              <p className="text-[10px] font-mono text-gray-800 line-clamp-1 mt-0.5">
+              <p className="text-[10px] font-mono text-gray-800 dark:text-amber-200 line-clamp-1 mt-0.5">
                 {unlockedItem.culturalFact}
               </p>
             </div>
             <button 
               type="button"
               onClick={onDismissUnlock}
-              className="text-gray-500 hover:text-black p-1 flex-shrink-0"
+              className="text-gray-500 dark:text-amber-200 hover:text-black dark:hover:text-white p-1 flex-shrink-0"
               title="Dismiss fact"
             >
               <X className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -500,10 +500,10 @@ const GameHUDComponent: React.FC<GameHUDProps> = ({
             onSprint();
           }}
           title="Turbo Dash / Sprint (Shift)"
-          className={`absolute bottom-20 right-3 sm:bottom-24 sm:right-5 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-full border-[2.5px] border-[#111827] shadow-[2.5px_2.5px_0px_#111827] flex flex-col items-center justify-center font-display font-black text-[9px] uppercase transition-all pointer-events-auto select-none touch-none active:scale-95 ${
+          className={`absolute bottom-20 right-3 sm:bottom-24 sm:right-5 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-full border-[2.5px] border-[#111827] dark:border-[#CBD5E1] shadow-[2.5px_2.5px_0px_#111827] dark:shadow-[2.5px_2.5px_0px_#334155] flex flex-col items-center justify-center font-display font-black text-[9px] uppercase transition-all pointer-events-auto select-none touch-none active:scale-95 ${
             speedBoostActive 
               ? 'bg-[#06B6D4] text-white animate-pulse' 
-              : 'bg-white hover:bg-cyan-50 text-[#111827]'
+              : 'bg-white dark:bg-[#162033] hover:bg-cyan-50 dark:hover:bg-slate-800 text-[#111827] dark:text-[#F8FAFC]'
           }`}
         >
           <Zap className="w-3.5 h-3.5 fill-current" />

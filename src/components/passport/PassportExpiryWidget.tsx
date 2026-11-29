@@ -229,28 +229,28 @@ export const PassportExpiryWidget: React.FC<PassportExpiryWidgetProps> = ({
   };
 
   return (
-    <div className="bg-[#FFFFFF] border-[2.5px] border-[#111827] rounded-3xl p-4 sm:p-5 shadow-[5px_5px_0px_#111827] space-y-4 relative overflow-hidden transition-all">
+    <div className="bg-[#FFFFFF] dark:bg-[#162033] border-[2.5px] border-[#111827] dark:border-[#CBD5E1] rounded-3xl p-4 sm:p-5 shadow-[5px_5px_0px_#111827] dark:shadow-[5px_5px_0px_#334155] space-y-4 relative overflow-hidden transition-all">
       
       {/* Home Screen Widget Header Bar */}
-      <div className="flex items-center justify-between border-b-2 border-gray-100 pb-3">
+      <div className="flex items-center justify-between border-b-2 border-gray-100 dark:border-slate-700 pb-3">
         <div className="flex items-center space-x-2.5">
-          <div className="w-9 h-9 rounded-2xl bg-[#10B981] border-2 border-[#111827] shadow-[2px_2px_0px_#111827] flex items-center justify-center text-white font-black text-base flex-shrink-0">
+          <div className="w-9 h-9 rounded-2xl bg-[#10B981] border-2 border-[#111827] dark:border-[#CBD5E1] shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] flex items-center justify-center text-white font-black text-base flex-shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center space-x-1.5 flex-wrap">
-              <span className="font-display font-black text-xs sm:text-sm text-[#111827] uppercase tracking-wide">
+              <span className="font-display font-black text-xs sm:text-sm text-[#111827] dark:text-[#F8FAFC] uppercase tracking-wide">
                 PASSPORT 180-DAY RADAR
               </span>
-              <span className="bg-[#1B3FFF] text-white font-mono font-black text-[9px] px-1.5 py-0.2 rounded border border-[#111827]">
+              <span className="bg-[#1B3FFF] text-white font-mono font-black text-[9px] px-1.5 py-0.2 rounded border border-[#111827] dark:border-[#CBD5E1]">
                 HOME WIDGET
               </span>
-              <span className="inline-flex items-center space-x-1 text-[9px] font-mono font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.2 rounded-full border border-emerald-300">
+              <span className="inline-flex items-center space-x-1 text-[9px] font-mono font-black text-emerald-700 dark:text-emerald-200 bg-emerald-100 dark:bg-emerald-950/80 px-1.5 py-0.2 rounded-full border border-emerald-300 dark:border-emerald-500">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
                 <span>LIVE</span>
               </span>
             </div>
-            <p className="text-[10px] font-mono text-gray-500">
+            <p className="text-[10px] font-mono text-gray-500 dark:text-slate-400">
               Deterministic 6-month international immigration compliance check
             </p>
           </div>
@@ -260,24 +260,24 @@ export const PassportExpiryWidget: React.FC<PassportExpiryWidgetProps> = ({
         <button
           type="button"
           onClick={() => setIsEditorExpanded(!isEditorExpanded)}
-          className="px-2.5 py-1.5 bg-[#FDFBF7] hover:bg-gray-100 border-2 border-[#111827] rounded-xl text-[10px] font-mono font-black text-gray-800 flex items-center space-x-1 shadow-[2px_2px_0px_#111827] active:translate-x-0.5 active:translate-y-0.5"
+          className="px-2.5 py-1.5 bg-[#FDFBF7] dark:bg-[#0F172A] hover:bg-gray-100 dark:hover:bg-slate-800 border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl text-[10px] font-mono font-black text-gray-800 dark:text-[#F8FAFC] flex items-center space-x-1 shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] active:translate-x-0.5 active:translate-y-0.5"
           title="Toggle Date Editor"
         >
-          <Sliders className="w-3 h-3 text-[#1B3FFF]" />
+          <Sliders className="w-3 h-3 text-[#1B3FFF] dark:text-[#60A5FA]" />
           <span>{isEditorExpanded ? 'COLLAPSE' : 'EDIT DATES'}</span>
           {isEditorExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
         </button>
       </div>
 
       {/* GLANCEABLE HOME SCREEN HERO METRIC CARD */}
-      <div className={`p-4 rounded-2xl border-2 border-[#111827] shadow-[3px_3px_0px_#111827] transition-all ${
-        evaluation.valid ? 'bg-[#F0FDF4]' : 'bg-[#FEF2F2]'
+      <div className={`p-4 rounded-2xl border-2 border-[#111827] dark:border-[#CBD5E1] shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155] transition-all ${
+        evaluation.valid ? 'bg-[#F0FDF4] dark:bg-emerald-950/55' : 'bg-[#FEF2F2] dark:bg-red-950/55'
       }`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           
           {/* Hero Days Countdown */}
           <div className="flex items-center space-x-3.5">
-            <div className={`w-14 h-14 rounded-2xl border-2 border-[#111827] shadow-[2.5px_2.5px_0px_#111827] flex items-center justify-center text-3xl flex-shrink-0 ${
+            <div className={`w-14 h-14 rounded-2xl border-2 border-[#111827] dark:border-[#CBD5E1] shadow-[2.5px_2.5px_0px_#111827] dark:shadow-[2.5px_2.5px_0px_#334155] flex items-center justify-center text-3xl flex-shrink-0 ${
               evaluation.valid ? 'bg-[#10B981] text-white' : 'bg-[#EF4444] text-white'
             }`}>
               {evaluation.valid ? '🛡️' : '🚨'}
@@ -285,10 +285,10 @@ export const PassportExpiryWidget: React.FC<PassportExpiryWidgetProps> = ({
 
             <div>
               <div className="flex items-baseline space-x-2">
-                <span className="text-3xl sm:text-4xl font-display font-black text-[#111827] tracking-tight">
+                <span className="text-3xl sm:text-4xl font-display font-black text-[#111827] dark:text-[#F8FAFC] tracking-tight">
                   {evaluation.daysRemaining}
                 </span>
-                <span className="text-xs sm:text-sm font-mono font-black text-gray-700 uppercase">
+                <span className="text-xs sm:text-sm font-mono font-black text-gray-700 dark:text-slate-200 uppercase">
                   DAYS VALIDITY
                 </span>
               </div>
@@ -300,7 +300,7 @@ export const PassportExpiryWidget: React.FC<PassportExpiryWidgetProps> = ({
                   {evaluation.valid ? '180-DAY RULE CLEARED' : 'IMMIGRATION DENIAL WARNING'}
                 </span>
 
-                <span className="text-[10px] font-mono font-black text-gray-700 bg-white px-1.5 py-0.5 rounded border border-gray-300">
+                <span className="text-[10px] font-mono font-black text-gray-700 dark:text-slate-200 bg-white dark:bg-[#0F172A] px-1.5 py-0.5 rounded border border-gray-300 dark:border-slate-600">
                   {nationality} ➔ {destinationCountry}
                 </span>
               </div>
@@ -308,34 +308,34 @@ export const PassportExpiryWidget: React.FC<PassportExpiryWidgetProps> = ({
           </div>
 
           {/* Visa Status Stamp Box */}
-          <div className="bg-white border-2 border-[#111827] px-3.5 py-2 rounded-xl shadow-[2px_2px_0px_#111827] text-left sm:text-right self-start sm:self-center">
-            <span className="text-[9px] font-mono font-bold text-gray-500 uppercase block">
+          <div className="bg-white dark:bg-[#0F172A] border-2 border-[#111827] dark:border-[#CBD5E1] px-3.5 py-2 rounded-xl shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] text-left sm:text-right self-start sm:self-center">
+            <span className="text-[9px] font-mono font-bold text-gray-500 dark:text-slate-400 uppercase block">
               BORDER VISA ADVISORY:
             </span>
-            <span className="font-display font-black text-xs text-[#1B3FFF]">
+            <span className="font-display font-black text-xs text-[#1B3FFF] dark:text-[#60A5FA]">
               {evaluation.visaStatus}
             </span>
           </div>
         </div>
 
         {/* Narrative Description */}
-        <p className="text-xs font-mono font-bold text-gray-800 mt-2.5 pt-2 border-t border-black/10">
+        <p className="text-xs font-mono font-bold text-gray-800 dark:text-slate-200 mt-2.5 pt-2 border-t border-black/10 dark:border-white/15">
           {evaluation.message}
         </p>
 
         {/* Visual 180-Day Rule Meter */}
         <div className="mt-3 pt-2">
-          <div className="flex items-center justify-between text-[9px] font-mono font-black text-gray-600 mb-1">
+          <div className="flex items-center justify-between text-[9px] font-mono font-black text-gray-600 dark:text-slate-300 mb-1">
             <span>0 DAYS (EXPIRED)</span>
-            <span className="text-[#FF5722] font-black underline">
+            <span className="text-[#FF5722] dark:text-[#FF7A50] font-black underline">
               ▲ 180-DAY (6-MONTH) MANDATORY IMMIGRATION RULE
             </span>
             <span>365+ DAYS (SAFE)</span>
           </div>
 
-          <div className="relative w-full h-4 bg-gray-200 border-2 border-[#111827] rounded-full overflow-hidden shadow-inner">
+          <div className="relative w-full h-4 bg-gray-200 dark:bg-slate-800 border-2 border-[#111827] dark:border-[#CBD5E1] rounded-full overflow-hidden shadow-inner">
             {/* 180-Day Divider line */}
-            <div className="absolute top-0 bottom-0 left-[49.3%] w-1 bg-[#111827] z-10" />
+            <div className="absolute top-0 bottom-0 left-[49.3%] w-1 bg-[#111827] dark:bg-[#F8FAFC] z-10" />
             
             {/* Active meter fill */}
             <div 
@@ -352,18 +352,18 @@ export const PassportExpiryWidget: React.FC<PassportExpiryWidgetProps> = ({
 
       {/* EXPANDABLE STUDIO EDITOR (INPUTS & PRESETS) */}
       {isEditorExpanded && (
-        <div className="space-y-3 pt-1 border-t-2 border-gray-100 animate-in fade-in duration-300">
+        <div className="space-y-3 pt-1 border-t-2 border-gray-100 dark:border-slate-700 animate-in fade-in duration-300">
           
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
             {/* Nationality */}
             <div>
-              <label className="block text-[10px] font-mono font-black text-gray-700 uppercase mb-1">
+              <label className="block text-[10px] font-mono font-black text-gray-700 dark:text-slate-300 uppercase mb-1">
                 Your Nationality:
               </label>
               <select
                 value={nationality}
                 onChange={(e) => setNationality(e.target.value)}
-                className="w-full px-2.5 py-2 bg-[#FDFBF7] border-2 border-[#111827] rounded-xl font-mono text-xs font-bold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#10B981]"
+                className="w-full px-2.5 py-2 bg-[#FDFBF7] dark:bg-[#0F172A] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-mono text-xs font-bold text-[#111827] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#10B981]"
               >
                 {Object.values(COUNTRY_VISA_MATRIX).map((c) => (
                   <option key={c.code} value={c.code}>
@@ -375,13 +375,13 @@ export const PassportExpiryWidget: React.FC<PassportExpiryWidgetProps> = ({
 
             {/* Destination Country */}
             <div>
-              <label className="block text-[10px] font-mono font-black text-gray-700 uppercase mb-1">
+              <label className="block text-[10px] font-mono font-black text-gray-700 dark:text-slate-300 uppercase mb-1">
                 Destination:
               </label>
               <select
                 value={destinationCountry}
                 onChange={(e) => setDestinationCountry(e.target.value)}
-                className="w-full px-2.5 py-2 bg-[#FDFBF7] border-2 border-[#111827] rounded-xl font-mono text-xs font-bold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#10B981]"
+                className="w-full px-2.5 py-2 bg-[#FDFBF7] dark:bg-[#0F172A] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-mono text-xs font-bold text-[#111827] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#10B981]"
               >
                 <option value="JP">Japan (JP)</option>
                 <option value="FR">France / Schengen (FR)</option>
@@ -399,34 +399,34 @@ export const PassportExpiryWidget: React.FC<PassportExpiryWidgetProps> = ({
 
             {/* Trip Departure Date */}
             <div>
-              <label className="block text-[10px] font-mono font-black text-gray-700 uppercase mb-1">
+              <label className="block text-[10px] font-mono font-black text-gray-700 dark:text-slate-300 uppercase mb-1">
                 Trip Departure:
               </label>
               <input
                 type="date"
                 value={tripStartDate}
                 onChange={(e) => setTripStartDate(e.target.value)}
-                className="w-full px-2.5 py-2 bg-[#FDFBF7] border-2 border-[#111827] rounded-xl font-mono text-xs font-bold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#10B981]"
+                className="w-full px-2.5 py-2 bg-[#FDFBF7] dark:bg-[#0F172A] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-mono text-xs font-bold text-[#111827] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#10B981]"
               />
             </div>
 
             {/* Passport Expiry Date */}
             <div>
-              <label className="block text-[10px] font-mono font-black text-gray-700 uppercase mb-1">
+              <label className="block text-[10px] font-mono font-black text-gray-700 dark:text-slate-300 uppercase mb-1">
                 Passport Expiry Date:
               </label>
               <input
                 type="date"
                 value={passportExpiryDate}
                 onChange={(e) => setPassportExpiryDate(e.target.value)}
-                className="w-full px-2.5 py-2 bg-[#FDFBF7] border-2 border-[#111827] rounded-xl font-mono text-xs font-bold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#10B981]"
+                className="w-full px-2.5 py-2 bg-[#FDFBF7] dark:bg-[#0F172A] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-mono text-xs font-bold text-[#111827] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#10B981]"
               />
             </div>
           </div>
 
           {/* Quick Date Presets */}
           <div className="flex items-center gap-1.5 flex-wrap pt-1">
-            <span className="text-[10px] font-mono font-black text-gray-500 uppercase mr-1">
+            <span className="text-[10px] font-mono font-black text-gray-500 dark:text-slate-400 uppercase mr-1">
               QUICK TEST PRESETS:
             </span>
             {[
@@ -439,7 +439,7 @@ export const PassportExpiryWidget: React.FC<PassportExpiryWidgetProps> = ({
                 key={preset.label}
                 type="button"
                 onClick={() => applyPreset(preset.days)}
-                className="px-2.5 py-1 bg-[#FDFBF7] hover:bg-amber-100 border border-[#111827] rounded-lg text-[10px] font-mono font-bold text-gray-800 shadow-[1px_1px_0px_#111827] active:translate-x-0.5"
+                className="px-2.5 py-1 bg-[#FDFBF7] dark:bg-[#0F172A] hover:bg-amber-100 dark:hover:bg-slate-800 border border-[#111827] dark:border-[#CBD5E1] rounded-lg text-[10px] font-mono font-bold text-gray-800 dark:text-slate-200 shadow-[1px_1px_0px_#111827] dark:shadow-[1px_1px_0px_#334155] active:translate-x-0.5"
               >
                 {preset.label}
               </button>
@@ -451,7 +451,7 @@ export const PassportExpiryWidget: React.FC<PassportExpiryWidgetProps> = ({
                 setTripStartDate(defaultTrip);
                 setPassportExpiryDate(defaultExpiry);
               }}
-              className="ml-auto text-[10px] font-mono font-bold text-gray-500 hover:text-[#111827] underline flex items-center space-x-1"
+              className="ml-auto text-[10px] font-mono font-bold text-gray-500 dark:text-slate-400 hover:text-[#111827] dark:hover:text-[#F8FAFC] underline flex items-center space-x-1"
             >
               <RotateCcw className="w-2.5 h-2.5" />
               <span>Reset Defaults</span>
@@ -462,9 +462,9 @@ export const PassportExpiryWidget: React.FC<PassportExpiryWidgetProps> = ({
       )}
 
       {/* ACTION TOOLBAR: SYNC TO BOARDING PASS & SHARE */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100">
-        <div className="flex items-center space-x-1.5 text-[10px] font-mono text-gray-600">
-          <Info className="w-3.5 h-3.5 text-[#1B3FFF] flex-shrink-0" />
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 dark:border-slate-700">
+        <div className="flex items-center space-x-1.5 text-[10px] font-mono text-gray-600 dark:text-slate-400">
+          <Info className="w-3.5 h-3.5 text-[#1B3FFF] dark:text-[#60A5FA] flex-shrink-0" />
           <span>Zero sensitive numbers stored. 100% offline client-side validation.</span>
         </div>
 
@@ -472,16 +472,16 @@ export const PassportExpiryWidget: React.FC<PassportExpiryWidgetProps> = ({
           <button
             type="button"
             onClick={handleCopySummary}
-            className="px-3 py-2 bg-[#FDFBF7] hover:bg-gray-100 border-2 border-[#111827] rounded-xl text-xs font-mono font-black text-gray-800 shadow-[2px_2px_0px_#111827] active:translate-x-0.5 flex items-center space-x-1 min-h-[40px]"
+            className="px-3 py-2 bg-[#FDFBF7] dark:bg-[#0F172A] hover:bg-gray-100 dark:hover:bg-slate-800 border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl text-xs font-mono font-black text-gray-800 dark:text-[#F8FAFC] shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] active:translate-x-0.5 flex items-center space-x-1 min-h-[40px]"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? 'COPIED!' : 'COPY REPORT'}</span>
           </button>
 
           <button
             type="button"
             onClick={handleSaveToPass}
-            className="px-4 py-2 bg-[#FBBF24] hover:bg-amber-300 border-2 border-[#111827] rounded-xl text-xs font-display font-black text-[#111827] shadow-[2.5px_2.5px_0px_#111827] active:translate-x-0.5 flex items-center space-x-1.5 min-h-[40px]"
+            className="px-4 py-2 bg-[#FBBF24] hover:bg-amber-300 border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl text-xs font-display font-black text-[#111827] shadow-[2.5px_2.5px_0px_#111827] dark:shadow-[2.5px_2.5px_0px_#334155] active:translate-x-0.5 flex items-center space-x-1.5 min-h-[40px]"
           >
             <Zap className="w-3.5 h-3.5 text-[#111827]" />
             <span>SYNC TO BOARDING PASS</span>
@@ -491,9 +491,9 @@ export const PassportExpiryWidget: React.FC<PassportExpiryWidgetProps> = ({
 
       {/* Sync Confirmation Toast & Direct Link to Boarding Pass */}
       {passSavedToast && (
-        <div className="p-3 bg-emerald-100 border-2 border-[#111827] rounded-2xl text-emerald-950 text-xs font-mono font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-[3px_3px_0px_#111827] animate-in fade-in duration-300">
+        <div className="p-3 bg-emerald-100 dark:bg-emerald-950/70 border-2 border-[#111827] dark:border-emerald-400 rounded-2xl text-emerald-950 dark:text-emerald-100 text-xs font-mono font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155] animate-in fade-in duration-300">
           <div className="flex items-center space-x-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-700 flex-shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-300 flex-shrink-0" />
             <span>{passSavedToast}</span>
           </div>
 
@@ -501,7 +501,7 @@ export const PassportExpiryWidget: React.FC<PassportExpiryWidgetProps> = ({
             <button
               type="button"
               onClick={onSavedToPass}
-              className="px-3 py-1.5 bg-[#10B981] hover:bg-emerald-600 text-white border-2 border-[#111827] rounded-xl text-xs font-display font-black uppercase shadow-[2px_2px_0px_#111827] flex items-center space-x-1 whitespace-nowrap active:translate-x-0.5"
+              className="px-3 py-1.5 bg-[#10B981] hover:bg-emerald-600 text-white border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl text-xs font-display font-black uppercase shadow-[2px_2px_0px_#111827] flex items-center space-x-1 whitespace-nowrap active:translate-x-0.5"
             >
               <span>VIEW IN BOARDING PASS</span>
               <ArrowRight className="w-3.5 h-3.5" />

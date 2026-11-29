@@ -59,7 +59,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-[#FDFBF7] border-t-[2.5px] border-[#111827] pb-safe">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-[#FDFBF7] dark:bg-[#0F172A] border-t-[2.5px] border-[#111827] dark:border-[#CBD5E1] pb-safe transition-colors">
       <div className="max-w-3xl mx-auto px-1 sm:px-2 py-1.5 flex items-center justify-around gap-1">
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -71,8 +71,8 @@ export const BottomDock: React.FC<BottomDockProps> = ({
               onClick={() => onTabChange(tab.id)}
               className={`relative flex flex-col items-center justify-center flex-1 py-1 px-0.5 min-h-[50px] rounded-xl transition-all duration-150 ${
                 isActive
-                  ? `${tab.color} border-2 border-[#111827] shadow-[3px_3px_0px_#111827] -translate-y-1 font-black`
-                  : 'text-gray-700 hover:bg-gray-100 border border-transparent font-bold'
+                  ? `${tab.color} border-2 border-[#111827] dark:border-[#CBD5E1] shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155] -translate-y-1 font-black`
+                  : 'text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 border border-transparent font-bold'
               }`}
             >
               {/* Optional tiny top badge */}

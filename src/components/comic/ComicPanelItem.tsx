@@ -19,15 +19,15 @@ export const ComicPanelItem: React.FC<ComicPanelItemProps> = ({ panel, onPlaySou
   };
 
   return (
-    <div className="relative flex flex-col justify-between h-full bg-white border-[2.5px] border-[#111827] rounded-2xl overflow-hidden shadow-[4px_4px_0px_#111827] transition-all hover:-translate-y-1 hover:shadow-[6px_6px_0px_#111827]">
+    <div className="relative flex flex-col justify-between h-full bg-white dark:bg-[#162033] border-[2.5px] border-[#111827] dark:border-[#CBD5E1] rounded-2xl overflow-hidden shadow-[4px_4px_0px_#111827] dark:shadow-[4px_4px_0px_#334155] transition-all hover:-translate-y-1 hover:shadow-[6px_6px_0px_#111827] dark:hover:shadow-[6px_6px_0px_#475569]">
       
       {/* Top Header: Panel Number Corner Stamp & Golden-Age Caption */}
-      <div className="p-3 sm:p-3.5 bg-[#FDFBF7] border-b-2 border-[#111827]">
+      <div className="p-3 sm:p-3.5 bg-[#FDFBF7] dark:bg-[#162033] border-b-2 border-[#111827] dark:border-[#CBD5E1]">
         <div className="flex items-center justify-between mb-2">
-          <span className="bg-[#111827] text-white font-mono font-black text-[10px] px-2.5 py-0.5 rounded tracking-widest uppercase shadow-[1.5px_1.5px_0px_#111827]">
+          <span className="bg-[#111827] dark:bg-[#1B3FFF] text-white font-mono font-black text-[10px] px-2.5 py-0.5 rounded tracking-widest uppercase shadow-[1.5px_1.5px_0px_#111827] dark:shadow-[1.5px_1.5px_0px_#334155] border border-transparent dark:border-[#CBD5E1]">
             PANEL #0{panel.panelNumber}
           </span>
-          <span className="text-[10px] font-mono font-bold text-gray-500 uppercase tracking-wider">
+          <span className="text-[10px] font-mono font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider">
             HISTORIC LORE
           </span>
         </div>
@@ -41,7 +41,7 @@ export const ComicPanelItem: React.FC<ComicPanelItemProps> = ({ panel, onPlaySou
 
       {/* Main Panel Illustration / Halftone Area */}
       <div 
-        className="relative min-h-[180px] p-5 flex flex-col items-center justify-center border-b-2 border-[#111827] overflow-hidden select-none"
+        className="relative min-h-[180px] p-5 flex flex-col items-center justify-center border-b-2 border-[#111827] dark:border-[#CBD5E1] overflow-hidden select-none"
         style={{ backgroundColor: panel.illustrationBgColor }}
       >
         {/* Halftone Ben-Day pattern overlay */}
@@ -81,7 +81,7 @@ export const ComicPanelItem: React.FC<ComicPanelItemProps> = ({ panel, onPlaySou
       </div>
 
       {/* Speech & Thought Bubbles Container (Newsprint tint with generous dialogue spacing) */}
-      <div className="p-3.5 bg-[#FFFDF7] space-y-2.5 flex-1 flex flex-col justify-end">
+      <div className="p-3.5 bg-[#FFFDF7] dark:bg-[#0F172A] space-y-2.5 flex-1 flex flex-col justify-end">
         {panel.speechBubbles.map((bubble, i) => (
           <SpeechBubble key={i} bubble={bubble} />
         ))}

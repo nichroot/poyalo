@@ -64,6 +64,13 @@ export const App: React.FC = () => {
   const [isOffline, setIsOffline] = useState<boolean>(!navigator.onLine);
   const [currentCity, setCurrentCity] = useState<string>('');
   const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState<boolean>(false);
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('poyalo_theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
   const [isGameFullscreen, setIsGameFullscreen] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       const hasGameHash = hashToTab(window.location.hash) === 'game';
@@ -155,12 +162,24 @@ export const App: React.FC = () => {
       if (parsed) {
         setActiveTab(parsed);
         document.title = tabTitles[parsed];
-        if (parsed !== 'game') setIsGameFullscreen(false);
+        setIsGameFullscreen(parsed === 'game' ? window.innerWidth < 768 : false);
       }
     };
+    let prevWidth = window.innerWidth;
+    const handleResponsiveGameMode = () => {
+      const w = window.innerWidth;
+      if (activeTab === 'game' && prevWidth >= 768 && w < 768) {
+        setIsGameFullscreen(true);
+      }
+      prevWidth = w;
+    };
     window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
+    window.addEventListener('resize', handleResponsiveGameMode);
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('resize', handleResponsiveGameMode);
+    };
+  }, [activeTab]);
 
   const handleScoreUpdate = React.useCallback((score: number, pearls: number) => {
     setGameScore(score);
@@ -184,11 +203,26 @@ export const App: React.FC = () => {
     } catch {}
   };
 
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDarkMode);
+    try {
+      localStorage.setItem('poyalo_theme', isDarkMode ? 'dark' : 'light');
+    } catch {}
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDarkMode ? '#0B1120' : '#1B3FFF');
+    }
+  }, [isDarkMode]);
+
+  const handleToggleDarkMode = React.useCallback(() => {
+    setIsDarkMode((prev) => !prev);
+  }, []);
+
   const hideChrome = activeTab === 'game' && isGameFullscreen;
 
   return (
     <div
-      className={`bg-[#FDFBF7] text-[#111827] flex flex-col font-display ${
+      className={`bg-[#FDFBF7] dark:bg-[#0B1120] text-[#111827] dark:text-[#F8FAFC] flex flex-col font-display transition-colors duration-200 ${
         activeTab === 'game' ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'
       }`}
     >
@@ -199,6 +233,8 @@ export const App: React.FC = () => {
           onOpenInstallGuide={() => setShowWelcome(true)}
           onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
           activeCity={currentCity}
+          isDarkMode={isDarkMode}
+          onToggleDarkMode={handleToggleDarkMode}
         />
       )}
 
@@ -241,6 +277,7 @@ export const App: React.FC = () => {
             isFullscreen={isGameFullscreen}
             onToggleFullscreen={handleToggleGameFullscreen}
             onShowNavigationBars={() => setIsGameFullscreen(false)}
+            isDarkMode={isDarkMode}
           />
         )}
         {activeTab === 'entry' && (
@@ -259,13 +296,13 @@ export const App: React.FC = () => {
 
       {/* Creator Attribution Section */}
       {activeTab !== 'game' && (
-        <footer className="w-full text-center py-3 pb-24 sm:pb-28 text-xs font-mono text-gray-500 select-none">
+        <footer className="w-full text-center py-3 pb-24 sm:pb-28 text-xs font-mono text-gray-500 dark:text-slate-400 select-none">
           made with <span className="text-red-500 font-bold">♥</span> by{' '}
           <a
             href="https://www.instagram.com/nichroot/"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-black text-[#111827] hover:text-[#1B3FFF] underline decoration-2 decoration-[#1B3FFF] hover:decoration-amber-400 transition-colors"
+            className="font-black text-[#111827] dark:text-[#F8FAFC] hover:text-[#1B3FFF] dark:hover:text-[#60A5FA] underline decoration-2 decoration-[#1B3FFF] dark:decoration-[#38BDF8] hover:decoration-amber-400 transition-colors"
           >
             nichroot
           </a>{' '}
@@ -274,7 +311,7 @@ export const App: React.FC = () => {
             href="https://www.instagram.com/m_farshi__"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-black text-[#111827] hover:text-[#1B3FFF] underline decoration-2 decoration-[#1B3FFF] hover:decoration-amber-400 transition-colors"
+            className="font-black text-[#111827] dark:text-[#F8FAFC] hover:text-[#1B3FFF] dark:hover:text-[#60A5FA] underline decoration-2 decoration-[#1B3FFF] dark:decoration-[#38BDF8] hover:decoration-amber-400 transition-colors"
           >
             farshi
           </a>

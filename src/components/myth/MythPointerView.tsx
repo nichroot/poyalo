@@ -219,11 +219,11 @@ export const MythPointerView: React.FC<MythPointerViewProps> = ({
     <div className="space-y-6 pb-24 max-w-4xl mx-auto">
       
       {/* Header Banner */}
-      <div className="bg-[#FFFFFF] border-[2.5px] border-[#111827] rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#111827] relative overflow-hidden">
+      <div className="bg-[#FFFFFF] dark:bg-[#162033] border-[2.5px] border-[#111827] dark:border-[#CBD5E1] rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#111827] dark:shadow-[4px_4px_0px_#334155] relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="bg-[#FF5722] text-white px-2.5 py-0.5 rounded font-mono font-black text-xs uppercase border border-[#111827]">
+              <span className="bg-[#FF5722] text-white px-2.5 py-0.5 rounded font-mono font-black text-xs uppercase border border-[#111827] dark:border-[#CBD5E1]">
                 POYALO • MYTH POINTER
               </span>
               <span className="bg-[#FBBF24] text-[#111827] px-2 py-0.5 rounded font-mono font-bold text-[11px] border border-[#111827]">
@@ -231,10 +231,10 @@ export const MythPointerView: React.FC<MythPointerViewProps> = ({
               </span>
             </div>
             
-            <h1 className="text-2xl sm:text-3xl font-display font-black text-[#111827] mt-2 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-display font-black text-[#111827] dark:text-[#F8FAFC] mt-2 tracking-tight">
               Destination Myth Buster & Local Lore
             </h1>
-            <p className="text-xs sm:text-sm font-mono text-gray-700 mt-1 max-w-2xl">
+            <p className="text-xs sm:text-sm font-mono text-gray-700 dark:text-slate-300 mt-1 max-w-2xl">
               Don’t fall for outdated stereotypes or embarrassing tourist traps. Based on your destination, 
               we point out cultural truths, etiquette customs, monument realities, and food etiquette before you land.
             </p>
@@ -244,7 +244,7 @@ export const MythPointerView: React.FC<MythPointerViewProps> = ({
           <button
             type="button"
             onClick={handleOpenSuggestModal}
-            className="self-start sm:self-center px-4 py-2.5 bg-[#9333EA] hover:bg-[#7E22CE] text-white border-2 border-[#111827] rounded-xl font-mono font-black text-xs uppercase shadow-[3px_3px_0px_#111827] flex items-center space-x-2 active:translate-x-0.5 active:translate-y-0.5 transition-all whitespace-nowrap min-h-[44px]"
+            className="self-start sm:self-center px-4 py-2.5 bg-[#9333EA] hover:bg-[#7E22CE] text-white border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-mono font-black text-xs uppercase shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155] flex items-center space-x-2 active:translate-x-0.5 active:translate-y-0.5 transition-all whitespace-nowrap min-h-[44px]"
           >
             <Lightbulb className="w-4 h-4 text-amber-300" />
             <span>SUGGEST MYTH TO ADMIN</span>
@@ -258,24 +258,24 @@ export const MythPointerView: React.FC<MythPointerViewProps> = ({
 
         {/* Suggestion Toast notification */}
         {suggestToast && (
-          <div className="mt-4 p-3 bg-emerald-100 border-2 border-[#111827] rounded-xl text-emerald-950 text-xs font-mono font-bold flex items-center space-x-2 shadow-[2px_2px_0px_#111827] animate-bounce">
-            <Check className="w-4 h-4 text-emerald-700" />
+          <div className="mt-4 p-3 bg-emerald-100 dark:bg-emerald-950/70 border-2 border-[#111827] dark:border-emerald-400 rounded-xl text-emerald-950 dark:text-emerald-100 text-xs font-mono font-bold flex items-center space-x-2 shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] animate-bounce">
+            <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
             <span>{suggestToast}</span>
           </div>
         )}
 
         {/* Destination Quick Selector Pills */}
-        <div className="mt-4 pt-3 border-t border-gray-200">
-          <label className="block text-[11px] font-mono font-black text-gray-500 uppercase mb-2">
+        <div className="mt-4 pt-3 border-t border-gray-200 dark:border-slate-700">
+          <label className="block text-[11px] font-mono font-black text-gray-500 dark:text-slate-400 uppercase mb-2">
             SELECT OR SWITCH DESTINATION:
           </label>
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => handleCityChange('')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-mono font-black flex items-center space-x-1.5 transition-all border-2 border-[#111827] min-h-[38px] ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-mono font-black flex items-center space-x-1.5 transition-all border-2 border-[#111827] dark:border-[#CBD5E1] min-h-[38px] ${
                 !selectedCity
-                  ? 'bg-[#1B3FFF] text-white shadow-[3px_3px_0px_#111827] -translate-y-0.5'
-                  : 'bg-[#FDFBF7] text-[#111827] hover:bg-gray-100'
+                  ? 'bg-[#1B3FFF] text-white shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155] -translate-y-0.5'
+                  : 'bg-[#FDFBF7] dark:bg-[#0F172A] text-[#111827] dark:text-[#F8FAFC] hover:bg-gray-100 dark:hover:bg-slate-800'
               }`}
             >
               <span>🌍</span>
@@ -287,10 +287,10 @@ export const MythPointerView: React.FC<MythPointerViewProps> = ({
                 <button
                   key={dest.name}
                   onClick={() => handleCityChange(dest.name)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-mono font-black flex items-center space-x-1.5 transition-all border-2 border-[#111827] min-h-[38px] ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-mono font-black flex items-center space-x-1.5 transition-all border-2 border-[#111827] dark:border-[#CBD5E1] min-h-[38px] ${
                     isSelected
-                      ? 'bg-[#1B3FFF] text-white shadow-[3px_3px_0px_#111827] -translate-y-0.5'
-                      : 'bg-[#FDFBF7] text-[#111827] hover:bg-gray-100'
+                      ? 'bg-[#1B3FFF] text-white shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155] -translate-y-0.5'
+                      : 'bg-[#FDFBF7] dark:bg-[#0F172A] text-[#111827] dark:text-[#F8FAFC] hover:bg-gray-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   <span>{dest.flag}</span>
@@ -304,19 +304,19 @@ export const MythPointerView: React.FC<MythPointerViewProps> = ({
         {/* Worldwide AI Search Input */}
         <form onSubmit={handleGenerateCustomCity} className="mt-4 flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
-            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-slate-400" />
             <input
               type="text"
               value={customInput}
               onChange={(e) => setCustomInput(e.target.value)}
               placeholder="Or enter any city in the world (e.g. Kyoto, Reykjavik, Marrakech)..."
-              className="w-full pl-9 pr-3 py-2.5 bg-[#FDFBF7] border-2 border-[#111827] rounded-xl font-mono text-xs font-bold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FF5722]"
+              className="w-full pl-9 pr-3 py-2.5 bg-[#FDFBF7] dark:bg-[#0F172A] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-mono text-xs font-bold text-[#111827] dark:text-[#F8FAFC] dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#FF5722]"
             />
           </div>
           <button
             type="submit"
             disabled={isGeneratingAI || !customInput.trim()}
-            className="px-4 py-2.5 bg-[#111827] text-white border-2 border-[#111827] rounded-xl font-display font-black text-xs uppercase tracking-wider shadow-[3px_3px_0px_#FF5722] hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2 min-h-[44px]"
+            className="px-4 py-2.5 bg-[#111827] dark:bg-[#1B3FFF] text-white border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-display font-black text-xs uppercase tracking-wider shadow-[3px_3px_0px_#FF5722] hover:bg-gray-800 dark:hover:bg-[#1532CC] disabled:opacity-65 disabled:cursor-not-allowed flex items-center justify-center space-x-2 min-h-[44px]"
           >
             {isGeneratingAI ? (
               <>
@@ -334,14 +334,14 @@ export const MythPointerView: React.FC<MythPointerViewProps> = ({
       </div>
 
       {/* Active City & Category Filters */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border-2 border-[#111827] rounded-xl p-3 shadow-[3px_3px_0px_#111827]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#162033] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl p-3 shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155]">
         <div className="flex items-center space-x-2">
           <span className="text-xl">📍</span>
           <div>
-            <span className="text-[10px] font-mono font-bold text-gray-500 uppercase block leading-none">
+            <span className="text-[10px] font-mono font-bold text-gray-500 dark:text-slate-400 uppercase block leading-none">
               CURRENTLY VIEWING MYTHS FOR
             </span>
-            <span className="text-lg font-display font-black text-[#111827] leading-tight">
+            <span className="text-lg font-display font-black text-[#111827] dark:text-[#F8FAFC] leading-tight">
               {resolvedCuratedKey || (selectedCity ? selectedCity : 'ALL WORLDWIDE DESTINATIONS')}
             </span>
           </div>
@@ -360,10 +360,10 @@ export const MythPointerView: React.FC<MythPointerViewProps> = ({
             <button
               key={cat.id}
               onClick={() => setActiveCategory(cat.id)}
-              className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-black border border-[#111827] transition-all ${
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-black border border-[#111827] dark:border-[#CBD5E1] transition-all ${
                 activeCategory === cat.id
-                  ? 'bg-[#111827] text-white shadow-[2px_2px_0px_#FBBF24]'
-                  : 'bg-[#FDFBF7] text-gray-700 hover:bg-gray-100'
+                  ? 'bg-[#111827] dark:bg-[#FF5722] text-white shadow-[2px_2px_0px_#FBBF24]'
+                  : 'bg-[#FDFBF7] dark:bg-[#0F172A] text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800'
               }`}
             >
               {cat.label}
@@ -374,12 +374,12 @@ export const MythPointerView: React.FC<MythPointerViewProps> = ({
 
       {/* Loading AI State */}
       {isGeneratingAI && (
-        <div className="bg-[#FEF3C7] border-[2.5px] border-[#111827] rounded-2xl p-6 text-center space-y-3 shadow-[4px_4px_0px_#111827] animate-pulse">
+        <div className="bg-[#FEF3C7] dark:bg-amber-950/70 border-[2.5px] border-[#111827] dark:border-amber-400 rounded-2xl p-6 text-center space-y-3 shadow-[4px_4px_0px_#111827] dark:shadow-[4px_4px_0px_#334155] animate-pulse">
           <Sparkles className="w-8 h-8 mx-auto text-[#FF5722] animate-spin" />
-          <h3 className="text-lg font-display font-black text-[#111827]">
+          <h3 className="text-lg font-display font-black text-[#111827] dark:text-amber-100">
             Consulting Cultural Historians & POYALO AI...
           </h3>
-          <p className="text-xs font-mono text-gray-700">
+          <p className="text-xs font-mono text-gray-700 dark:text-amber-200">
             Debunking common tourist myths, dining misconceptions, and local etiquette realities for {customInput || selectedCity}.
           </p>
         </div>
@@ -393,68 +393,68 @@ export const MythPointerView: React.FC<MythPointerViewProps> = ({
           return (
             <div
               key={myth.id}
-              className="bg-white border-[2.5px] border-[#111827] rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_#111827] flex flex-col justify-between space-y-4 hover:-translate-y-0.5 transition-transform"
+              className="bg-white dark:bg-[#162033] border-[2.5px] border-[#111827] dark:border-[#CBD5E1] rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_#111827] dark:shadow-[4px_4px_0px_#334155] flex flex-col justify-between space-y-4 hover:-translate-y-0.5 transition-transform"
             >
               <div className="space-y-3">
                 
                 {/* Card Top: Category & Emoji */}
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <span className="text-2xl p-1 bg-[#FDFBF7] border border-[#111827] rounded-lg">
+                    <span className="text-2xl p-1 bg-[#FDFBF7] dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded-lg">
                       {myth.emoji}
                     </span>
                     <div>
-                      <span className="text-[10px] font-mono font-black uppercase text-gray-500 block leading-none">
+                      <span className="text-[10px] font-mono font-black uppercase text-gray-500 dark:text-slate-400 block leading-none">
                         {myth.categoryLabel}
                       </span>
-                      <span className="text-xs font-display font-black text-[#111827]">
+                      <span className="text-xs font-display font-black text-[#111827] dark:text-[#F8FAFC]">
                         {myth.city}
                       </span>
                     </div>
                   </div>
 
-                  <span className={`text-[10px] font-mono font-black uppercase px-2 py-0.5 rounded border border-[#111827] ${
+                  <span className={`text-[10px] font-mono font-black uppercase px-2 py-0.5 rounded border border-[#111827] dark:border-[#CBD5E1] ${
                     myth.severity === 'high' 
-                      ? 'bg-red-100 text-red-800' 
+                      ? 'bg-red-100 dark:bg-red-950/80 text-red-800 dark:text-red-200' 
                       : myth.severity === 'medium'
-                      ? 'bg-amber-100 text-amber-800'
-                      : 'bg-emerald-100 text-emerald-800'
+                      ? 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-200'
+                      : 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200'
                   }`}>
                     {myth.severity === 'high' ? '⚠️ CRITICAL ETIQUETTE' : myth.severity === 'medium' ? '⚡ TOURIST TRAP' : '✨ FUN FACT'}
                   </span>
                 </div>
 
                 {/* The Myth (Red Box) */}
-                <div className="p-3 bg-red-50 border-2 border-red-900/40 rounded-xl space-y-1">
+                <div className="p-3 bg-red-50 dark:bg-red-950/55 border-2 border-red-900/40 dark:border-red-400/60 rounded-xl space-y-1">
                   <div className="flex items-center space-x-1.5">
                     <span className="bg-red-600 text-white font-mono font-black text-[9px] uppercase px-1.5 py-0.2 rounded">
                       ❌ THE BUSTED MYTH
                     </span>
                   </div>
-                  <p className="text-xs font-display font-bold text-red-950 italic">
+                  <p className="text-xs font-display font-bold text-red-950 dark:text-red-100 italic">
                     "{myth.myth}"
                   </p>
                 </div>
 
                 {/* The Reality (Emerald Box) */}
-                <div className="p-3 bg-emerald-50 border-2 border-emerald-900/40 rounded-xl space-y-1">
+                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/55 border-2 border-emerald-900/40 dark:border-emerald-400/60 rounded-xl space-y-1">
                   <div className="flex items-center space-x-1.5">
                     <span className="bg-emerald-600 text-white font-mono font-black text-[9px] uppercase px-1.5 py-0.2 rounded">
                       ✅ THE AUTHENTIC REALITY
                     </span>
                   </div>
-                  <p className="text-xs font-mono font-bold text-emerald-950">
+                  <p className="text-xs font-mono font-bold text-emerald-950 dark:text-emerald-100">
                     {myth.reality}
                   </p>
                 </div>
 
                 {/* Insider Tip (Yellow Box) */}
-                <div className="p-3 bg-amber-50 border-2 border-amber-900/40 rounded-xl space-y-1">
-                  <div className="flex items-center space-x-1.5 text-amber-900 font-mono font-black text-[9px] uppercase">
-                    <Lightbulb className="w-3.5 h-3.5 text-amber-600" />
+                <div className="p-3 bg-amber-50 dark:bg-amber-950/55 border-2 border-amber-900/40 dark:border-amber-400/60 rounded-xl space-y-1">
+                  <div className="flex items-center space-x-1.5 text-amber-900 dark:text-amber-200 font-mono font-black text-[9px] uppercase">
+                    <Lightbulb className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                     <span>LOCAL INSIDER ADVICE:</span>
                   </div>
-                  <p className="text-[11px] font-mono text-amber-950">
+                  <p className="text-[11px] font-mono text-amber-950 dark:text-amber-100">
                     {myth.insiderTip}
                   </p>
                 </div>
@@ -462,17 +462,17 @@ export const MythPointerView: React.FC<MythPointerViewProps> = ({
               </div>
 
               {/* Share / Copy Action */}
-              <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
-                <span className="text-[10px] font-mono text-gray-400">
+              <div className="pt-2 border-t border-gray-100 dark:border-slate-700 flex items-center justify-between">
+                <span className="text-[10px] font-mono text-gray-400 dark:text-slate-400">
                   POYALO Cultural Intelligence
                 </span>
                 <button
                   onClick={() => handleShareMyth(myth)}
-                  className="px-3 py-1.5 bg-[#FDFBF7] hover:bg-[#111827] hover:text-white text-[#111827] border-2 border-[#111827] rounded-lg text-[10px] font-mono font-black transition-colors flex items-center space-x-1 active:scale-95"
+                  className="px-3 py-1.5 bg-[#FDFBF7] dark:bg-[#0F172A] hover:bg-[#111827] dark:hover:bg-[#1B3FFF] hover:text-white text-[#111827] dark:text-[#F8FAFC] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-lg text-[10px] font-mono font-black transition-colors flex items-center space-x-1 active:scale-95"
                 >
                   {isCopied ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span>COPIED TO CLIPBOARD!</span>
                     </>
                   ) : (
@@ -490,8 +490,8 @@ export const MythPointerView: React.FC<MythPointerViewProps> = ({
       </div>
 
       {filteredMyths.length === 0 && !isGeneratingAI && (
-        <div className="text-center py-12 bg-white border-2 border-[#111827] rounded-2xl shadow-[4px_4px_0px_#111827] p-6">
-          <p className="text-sm font-mono font-bold text-gray-500">
+        <div className="text-center py-12 bg-white dark:bg-[#162033] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-2xl shadow-[4px_4px_0px_#111827] dark:shadow-[4px_4px_0px_#334155] p-6">
+          <p className="text-sm font-mono font-bold text-gray-500 dark:text-slate-300">
             No myths found for this filter. Try selecting "ALL MYTHS" or enter another city above!
           </p>
         </div>
@@ -499,42 +499,42 @@ export const MythPointerView: React.FC<MythPointerViewProps> = ({
 
       {/* SUGGEST MYTH TO ADMIN MODAL WINDOW (3 BOXES) */}
       {isSuggestModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-          <div className="bg-white border-[2.5px] border-[#111827] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-[6px_6px_0px_#111827] space-y-4 my-8">
+        <div className="fixed inset-0 z-50 bg-black/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-[#162033] border-[2.5px] border-[#111827] dark:border-[#CBD5E1] rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-[6px_6px_0px_#111827] dark:shadow-[6px_6px_0px_#334155] space-y-4 my-8">
             
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-3 border-b-2 border-[#111827]">
+            <div className="flex items-center justify-between pb-3 border-b-2 border-[#111827] dark:border-[#CBD5E1]">
               <div>
-                <span className="bg-[#9333EA] text-white text-[10px] font-mono font-black px-2 py-0.5 rounded border border-[#111827] uppercase">
+                <span className="bg-[#9333EA] text-white text-[10px] font-mono font-black px-2 py-0.5 rounded border border-[#111827] dark:border-[#CBD5E1] uppercase">
                   COMMUNITY CONTRIBUTION
                 </span>
-                <h3 className="font-display font-black text-xl text-[#111827] mt-1">
+                <h3 className="font-display font-black text-xl text-[#111827] dark:text-[#F8FAFC] mt-1">
                   Suggest a Travel Myth to Admin
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsSuggestModalOpen(false)}
-                className="w-8 h-8 rounded-lg border-2 border-[#111827] bg-[#FDFBF7] hover:bg-gray-100 flex items-center justify-center text-gray-700 shadow-[1.5px_1.5px_0px_#111827]"
+                className="w-8 h-8 rounded-lg border-2 border-[#111827] dark:border-[#CBD5E1] bg-[#FDFBF7] dark:bg-[#0F172A] hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center justify-center text-gray-700 dark:text-[#F8FAFC] shadow-[1.5px_1.5px_0px_#111827] dark:shadow-[1.5px_1.5px_0px_#334155]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs font-mono text-gray-600">
+            <p className="text-xs font-mono text-gray-600 dark:text-slate-300">
               Discovered an outdated travel stereotype, hidden tourist trap, or dining misconception? Fill out the 3 boxes below to submit it directly for curator review.
             </p>
 
             <form onSubmit={handleSubmitSuggestedMyth} className="space-y-4">
               {suggestError && (
-                <div className="p-3 bg-rose-100 border-2 border-[#111827] rounded-xl text-rose-950 text-xs font-mono font-bold shadow-[2px_2px_0px_#111827]">
+                <div className="p-3 bg-rose-100 dark:bg-rose-950/80 border-2 border-[#111827] dark:border-rose-400 rounded-xl text-rose-950 dark:text-rose-100 text-xs font-mono font-bold shadow-[2px_2px_0px_#111827]">
                   ⚠️ {suggestError}
                 </div>
               )}
               
               {/* BOX 1: PLACE NAME */}
               <div>
-                <label className="block text-xs font-mono font-black text-[#111827] uppercase mb-1">
+                <label className="block text-xs font-mono font-black text-[#111827] dark:text-[#F8FAFC] uppercase mb-1">
                   BOX 1 • Destination Place Name:
                 </label>
                 <input
@@ -543,19 +543,19 @@ export const MythPointerView: React.FC<MythPointerViewProps> = ({
                   value={suggestPlace}
                   onChange={(e) => setSuggestPlace(e.target.value)}
                   placeholder="e.g. Kyoto, Japan or Venice, Italy or Dubai, UAE"
-                  className="w-full px-3.5 py-2.5 bg-[#FDFBF7] border-2 border-[#111827] rounded-xl font-mono text-xs font-bold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#9333EA] shadow-inner"
+                  className="w-full px-3.5 py-2.5 bg-[#FDFBF7] dark:bg-[#0F172A] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-mono text-xs font-bold text-[#111827] dark:text-[#F8FAFC] dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#9333EA] shadow-inner"
                 />
               </div>
 
               {/* BOX 2: CATEGORY OF MYTH */}
               <div>
-                <label className="block text-xs font-mono font-black text-[#111827] uppercase mb-1">
+                <label className="block text-xs font-mono font-black text-[#111827] dark:text-[#F8FAFC] uppercase mb-1">
                   BOX 2 • Category of Myth:
                 </label>
                 <select
                   value={suggestCategory}
                   onChange={(e) => setSuggestCategory(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#FDFBF7] border-2 border-[#111827] rounded-xl font-mono text-xs font-bold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#9333EA]"
+                  className="w-full px-3.5 py-2.5 bg-[#FDFBF7] dark:bg-[#0F172A] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-mono text-xs font-bold text-[#111827] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#9333EA]"
                 >
                   <option value="Cultural Etiquette & Society">👥 Humans, Society & Local Etiquette</option>
                   <option value="Monuments & Sightseeing Realities">🏛️ Monuments & Sightseeing Realities</option>
@@ -569,7 +569,7 @@ export const MythPointerView: React.FC<MythPointerViewProps> = ({
 
               {/* BOX 3: CONTENT OF THE MYTH */}
               <div>
-                <label className="block text-xs font-mono font-black text-[#111827] uppercase mb-1">
+                <label className="block text-xs font-mono font-black text-[#111827] dark:text-[#F8FAFC] uppercase mb-1">
                   BOX 3 • Content of the Myth & Reality:
                 </label>
                 <textarea
@@ -578,22 +578,22 @@ export const MythPointerView: React.FC<MythPointerViewProps> = ({
                   value={suggestContent}
                   onChange={(e) => setSuggestContent(e.target.value)}
                   placeholder="What is the myth or stereotype travelers believe? And what is the authentic reality or insider tip they should know instead?"
-                  className="w-full px-3.5 py-2.5 bg-[#FDFBF7] border-2 border-[#111827] rounded-xl font-mono text-xs font-bold text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#9333EA] shadow-inner"
+                  className="w-full px-3.5 py-2.5 bg-[#FDFBF7] dark:bg-[#0F172A] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-mono text-xs font-bold text-[#111827] dark:text-[#F8FAFC] dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#9333EA] shadow-inner"
                 />
               </div>
 
               {/* Action Buttons */}
-              <div className="pt-2 flex items-center justify-end space-x-2 border-t border-gray-100">
+              <div className="pt-2 flex items-center justify-end space-x-2 border-t border-gray-100 dark:border-slate-700">
                 <button
                   type="button"
                   onClick={() => setIsSuggestModalOpen(false)}
-                  className="px-4 py-2.5 bg-[#FDFBF7] hover:bg-gray-100 border-2 border-[#111827] rounded-xl text-xs font-mono font-bold text-gray-700 shadow-[2px_2px_0px_#111827]"
+                  className="px-4 py-2.5 bg-[#FDFBF7] dark:bg-[#0F172A] hover:bg-gray-100 dark:hover:bg-slate-800 border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl text-xs font-mono font-bold text-gray-700 dark:text-slate-200 shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155]"
                 >
                   CANCEL
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-[#9333EA] hover:bg-[#7E22CE] text-white border-2 border-[#111827] rounded-xl font-display font-black text-xs uppercase tracking-wider shadow-[3px_3px_0px_#111827] active:translate-x-0.5 active:translate-y-0.5 flex items-center space-x-1.5"
+                  className="px-5 py-2.5 bg-[#9333EA] hover:bg-[#7E22CE] text-white border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-display font-black text-xs uppercase tracking-wider shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155] active:translate-x-0.5 active:translate-y-0.5 flex items-center space-x-1.5"
                 >
                   <Send className="w-4 h-4" />
                   <span>SUBMIT MYTH TO ADMIN</span>

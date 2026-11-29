@@ -6,6 +6,13 @@
     <link rel="alternate icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.json" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <script>
+      try {
+        if (localStorage.getItem('poyalo_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
     
     <!-- Primary SEO Meta Tags -->
     <title>POYALO (പോയാലോ?) — AI Travel Itinerary Planner, 3D UAE Exploration & Comic Lore</title>
@@ -163,7 +170,7 @@
     }
     </script>
   </head>
-  <body class="bg-[#FDFBF7] text-[#111827] antialiased selection:bg-[#FBBF24] selection:text-[#111827] overflow-x-hidden min-h-screen">
+  <body class="bg-[#FDFBF7] dark:bg-[#0B1120] text-[#111827] dark:text-[#F8FAFC] antialiased selection:bg-[#FBBF24] selection:text-[#111827] overflow-x-hidden min-h-screen">
     <div id="root">
       <!-- Semantic Static Fallback for Search Engine Crawlers & Fast Indexing -->
       <main style="max-width:800px;margin:40px auto;padding:20px;font-family:sans-serif;color:#111827;">

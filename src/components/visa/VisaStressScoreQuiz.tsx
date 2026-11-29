@@ -137,19 +137,19 @@ export const VisaStressScoreQuiz: React.FC = () => {
     <div className="space-y-6">
       
       {/* Quiz Banner Header */}
-      <div className="bg-[#FFFFFF] border-[2.5px] border-[#111827] rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#111827] relative overflow-hidden">
+      <div className="bg-[#FFFFFF] dark:bg-[#162033] border-[2.5px] border-[#111827] dark:border-[#CBD5E1] rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#111827] dark:shadow-[4px_4px_0px_#334155] relative overflow-hidden">
         <div className="flex items-center space-x-2">
-          <span className="bg-[#FF5722] text-white px-2.5 py-0.5 rounded font-mono font-black text-xs uppercase border border-[#111827]">
+          <span className="bg-[#FF5722] text-white px-2.5 py-0.5 rounded font-mono font-black text-xs uppercase border border-[#111827] dark:border-[#CBD5E1]">
             30-SECOND TRAVEL DIAGNOSTIC
           </span>
-          <span className="text-xs font-mono font-bold text-gray-500">
+          <span className="text-xs font-mono font-bold text-gray-500 dark:text-slate-400">
             Segmented Lead Triage & Risk Audit
           </span>
         </div>
-        <h2 className="text-2xl sm:text-3xl font-display font-black text-[#111827] mt-1 tracking-tight">
+        <h2 className="text-2xl sm:text-3xl font-display font-black text-[#111827] dark:text-[#F8FAFC] mt-1 tracking-tight">
           Visa Stress Score Meter
         </h2>
-        <p className="text-xs sm:text-sm font-mono text-gray-700 mt-1 max-w-xl">
+        <p className="text-xs sm:text-sm font-mono text-gray-700 dark:text-slate-300 mt-1 max-w-xl">
           Answer 5 quick questions about your upcoming trip. We measure your stress level, predict rejection traps, 
           and route critical cases directly to <strong>The Visa Guy Rapid-Response Concierge</strong>.
         </p>
@@ -157,11 +157,11 @@ export const VisaStressScoreQuiz: React.FC = () => {
         {/* Progress Bar */}
         {!isCompleted && (
           <div className="mt-4 space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] font-mono font-bold text-gray-600">
+            <div className="flex items-center justify-between text-[11px] font-mono font-bold text-gray-600 dark:text-slate-300">
               <span>Question {currentStep + 1} of {QUIZ_QUESTIONS.length}</span>
               <span>{Math.round(((currentStep) / QUIZ_QUESTIONS.length) * 100)}% Complete</span>
             </div>
-            <div className="w-full h-3 bg-gray-100 rounded-full border-2 border-[#111827] overflow-hidden p-0.5">
+            <div className="w-full h-3 bg-gray-100 dark:bg-slate-800 rounded-full border-2 border-[#111827] dark:border-[#CBD5E1] overflow-hidden p-0.5">
               <div 
                 className="h-full bg-[#1B3FFF] rounded-full transition-all duration-300"
                 style={{ width: `${((currentStep + 1) / QUIZ_QUESTIONS.length) * 100}%` }}
@@ -173,15 +173,15 @@ export const VisaStressScoreQuiz: React.FC = () => {
 
       {/* Interactive Question Card */}
       {!isCompleted ? (
-        <div className="bg-white border-[2.5px] border-[#111827] rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#111827] space-y-4">
+        <div className="bg-white dark:bg-[#162033] border-[2.5px] border-[#111827] dark:border-[#CBD5E1] rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#111827] dark:shadow-[4px_4px_0px_#334155] space-y-4">
           <div>
-            <span className="text-[10px] font-mono font-black text-gray-400 uppercase tracking-widest block">
+            <span className="text-[10px] font-mono font-black text-gray-400 dark:text-slate-400 uppercase tracking-widest block">
               DIAGNOSTIC QUESTION #{currentStep + 1}
             </span>
-            <h3 className="font-display font-black text-xl sm:text-2xl text-[#111827] mt-1">
+            <h3 className="font-display font-black text-xl sm:text-2xl text-[#111827] dark:text-[#F8FAFC] mt-1">
               {QUIZ_QUESTIONS[currentStep].question}
             </h3>
-            <p className="text-xs font-mono text-gray-600 mt-0.5">
+            <p className="text-xs font-mono text-gray-600 dark:text-slate-300 mt-0.5">
               {QUIZ_QUESTIONS[currentStep].subtitle}
             </p>
           </div>
@@ -192,16 +192,16 @@ export const VisaStressScoreQuiz: React.FC = () => {
               <button
                 key={i}
                 onClick={() => handleSelectOption(QUIZ_QUESTIONS[currentStep].id, opt.score)}
-                className="p-3.5 bg-[#FDFBF7] hover:bg-amber-50 text-left border-2 border-[#111827] rounded-xl shadow-[2px_2px_0px_#111827] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-start space-x-3 group"
+                className="p-3.5 bg-[#FDFBF7] dark:bg-[#0F172A] hover:bg-amber-50 dark:hover:bg-slate-800 text-left border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-start space-x-3 group"
               >
                 <span className="text-2xl flex-shrink-0 group-hover:scale-110 transition-transform">
                   {opt.icon}
                 </span>
                 <div>
-                  <h4 className="font-display font-black text-sm text-[#111827]">
+                  <h4 className="font-display font-black text-sm text-[#111827] dark:text-[#F8FAFC]">
                     {opt.label}
                   </h4>
-                  <p className="text-[11px] font-mono text-gray-600 mt-0.5 leading-snug">
+                  <p className="text-[11px] font-mono text-gray-600 dark:text-slate-300 mt-0.5 leading-snug">
                     {opt.description}
                   </p>
                 </div>
@@ -214,7 +214,7 @@ export const VisaStressScoreQuiz: React.FC = () => {
             <div className="pt-2 flex justify-start">
               <button
                 onClick={() => setCurrentStep(prev => prev - 1)}
-                className="text-xs font-mono font-bold text-gray-500 hover:text-[#111827] underline"
+                className="text-xs font-mono font-bold text-gray-500 dark:text-slate-400 hover:text-[#111827] dark:hover:text-[#F8FAFC] underline"
               >
                 ← Back to previous question
               </button>
@@ -223,18 +223,18 @@ export const VisaStressScoreQuiz: React.FC = () => {
         </div>
       ) : (
         /* Quiz Results Breakdown Card */
-        <div className="bg-white border-[2.5px] border-[#111827] rounded-2xl p-5 sm:p-7 shadow-[4px_4px_0px_#111827] space-y-5">
+        <div className="bg-white dark:bg-[#162033] border-[2.5px] border-[#111827] dark:border-[#CBD5E1] rounded-2xl p-5 sm:p-7 shadow-[4px_4px_0px_#111827] dark:shadow-[4px_4px_0px_#334155] space-y-5">
           
           {/* Stress Meter Hero Display */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-5 border-b-2 border-gray-100 pb-5">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-5 border-b-2 border-gray-100 dark:border-slate-700 pb-5">
             <div className="space-y-1 text-center sm:text-left">
-              <span className={`inline-block px-2.5 py-0.5 rounded font-mono font-black text-[11px] uppercase border border-[#111827] ${stressBadge.color} shadow-[2px_2px_0px_#111827]`}>
+              <span className={`inline-block px-2.5 py-0.5 rounded font-mono font-black text-[11px] uppercase border border-[#111827] dark:border-[#CBD5E1] ${stressBadge.color} shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155]`}>
                 {stressBadge.desc}
               </span>
-              <h3 className="font-display font-black text-2xl sm:text-3xl text-[#111827] tracking-tight">
+              <h3 className="font-display font-black text-2xl sm:text-3xl text-[#111827] dark:text-[#F8FAFC] tracking-tight">
                 {stressBadge.title}
               </h3>
-              <p className="text-xs font-mono text-gray-600 max-w-md">
+              <p className="text-xs font-mono text-gray-600 dark:text-slate-300 max-w-md">
                 {stressTier === 'critical'
                   ? 'Your trip has extreme bottleneck risk: severe deadline pressure combined with missing appointment slots and strict embassy guidelines.'
                   : stressTier === 'moderate'
@@ -244,22 +244,26 @@ export const VisaStressScoreQuiz: React.FC = () => {
             </div>
 
             {/* Score Radial Box */}
-            <div className={`w-28 h-28 rounded-2xl border-[3px] border-[#111827] ${stressBadge.color} shadow-[4px_4px_0px_#111827] flex flex-col items-center justify-center font-display font-black flex-shrink-0`}>
+            <div className={`w-28 h-28 rounded-2xl border-[3px] border-[#111827] dark:border-[#CBD5E1] ${stressBadge.color} shadow-[4px_4px_0px_#111827] dark:shadow-[4px_4px_0px_#334155] flex flex-col items-center justify-center font-display font-black flex-shrink-0`}>
               <span className="text-4xl leading-none">{totalScore}</span>
               <span className="text-xs font-mono tracking-widest mt-0.5">/ 100 STRESS</span>
             </div>
           </div>
 
           {/* Action Callout Box */}
-          <div className={`p-4 rounded-xl border-2 border-[#111827] space-y-2 ${
-            stressTier === 'critical' ? 'bg-red-50' : stressTier === 'moderate' ? 'bg-amber-50' : 'bg-emerald-50'
+          <div className={`p-4 rounded-xl border-2 border-[#111827] dark:border-[#CBD5E1] space-y-2 ${
+            stressTier === 'critical'
+              ? 'bg-red-50 dark:bg-red-950/60'
+              : stressTier === 'moderate'
+              ? 'bg-amber-50 dark:bg-amber-950/60'
+              : 'bg-emerald-50 dark:bg-emerald-950/60'
           }`}>
-            <h4 className="font-display font-black text-base text-[#111827] flex items-center space-x-1.5">
+            <h4 className="font-display font-black text-base text-[#111827] dark:text-[#F8FAFC] flex items-center space-x-1.5">
               <span>🎯</span>
               <span>POYALO VISA CONCIERGE RECOMMENDATION</span>
             </h4>
             
-            <p className="text-xs font-mono text-gray-800 leading-relaxed">
+            <p className="text-xs font-mono text-gray-800 dark:text-slate-200 leading-relaxed">
               {stressTier === 'critical'
                 ? '⚠️ You have been tagged for EMERGENCY CONCIERGE ESCALATION. Self-filing has an estimated 80%+ failure risk under these tight deadlines. Connect with a senior consultant on WhatsApp now to unlock emergency slot monitoring and expedited filing.'
                 : stressTier === 'moderate'
@@ -271,7 +275,7 @@ export const VisaStressScoreQuiz: React.FC = () => {
             <div className="pt-2 flex flex-col sm:flex-row gap-2">
               <button
                 onClick={handleConsultantEscalation}
-                className="flex-1 py-3 px-4 bg-[#FF5722] hover:bg-[#E64A19] text-white border-2 border-[#111827] rounded-xl font-display font-black text-xs uppercase tracking-wider shadow-[3px_3px_0px_#111827] active:translate-x-0.5 active:translate-y-0.5 flex items-center justify-center space-x-2"
+                className="flex-1 py-3 px-4 bg-[#FF5722] hover:bg-[#E64A19] text-white border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-display font-black text-xs uppercase tracking-wider shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155] active:translate-x-0.5 active:translate-y-0.5 flex items-center justify-center space-x-2"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>
@@ -283,7 +287,7 @@ export const VisaStressScoreQuiz: React.FC = () => {
 
               <button
                 onClick={handleReset}
-                className="py-3 px-4 bg-white hover:bg-gray-100 text-[#111827] border-2 border-[#111827] rounded-xl font-mono font-bold text-xs uppercase shadow-[2px_2px_0px_#111827] active:translate-x-0.5 active:translate-y-0.5 flex items-center justify-center space-x-1.5"
+                className="py-3 px-4 bg-white dark:bg-[#0F172A] hover:bg-gray-100 dark:hover:bg-slate-800 text-[#111827] dark:text-[#F8FAFC] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl font-mono font-bold text-xs uppercase shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] active:translate-x-0.5 active:translate-y-0.5 flex items-center justify-center space-x-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>RE-TAKE QUIZ</span>

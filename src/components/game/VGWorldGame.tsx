@@ -41,6 +41,7 @@ interface VGWorldGameProps {
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
   onShowNavigationBars?: () => void;
+  isDarkMode?: boolean;
 }
 
 type TimeOfDay = 'day' | 'sunset' | 'night';
@@ -120,7 +121,8 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
   onScoreUpdate,
   isFullscreen = false,
   onToggleFullscreen,
-  onShowNavigationBars
+  onShowNavigationBars,
+  isDarkMode = false
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const [isCompactViewport, setIsCompactViewport] = useState<boolean>(
@@ -142,7 +144,14 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
   const [nearbyPlayerName, setNearbyPlayerName] = useState<string | undefined>(undefined);
   const [nearbyPlayerEmote, setNearbyPlayerEmote] = useState<string | undefined>(undefined);
   const [playerEmote, setPlayerEmote] = useState<{ text: string; expires: number } | null>(null);
-  const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>('day');
+  const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>(() => (isDarkMode ? 'night' : 'day'));
+  const prevDarkModeRef = useRef<boolean>(isDarkMode);
+  useEffect(() => {
+    if (prevDarkModeRef.current !== isDarkMode) {
+      prevDarkModeRef.current = isDarkMode;
+      setTimeOfDay(isDarkMode ? 'night' : 'day');
+    }
+  }, [isDarkMode]);
   const [speedBoostActive, setSpeedBoostActive] = useState<boolean>(false);
   const [activeBadge, setActiveBadge] = useState<{ text: string; icon: string } | null>(null);
   const [showPlaceSearch, setShowPlaceSearch] = useState<boolean>(false);
@@ -212,7 +221,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
 
   // Multiplayer refs synced cleanly for animate() zero-overhead reads
   const npcPlayersRef = useRef<RemotePlayer[]>([
-    { id: 'usr_rohan',  displayName: 'Rohan',   role: 'Tourista',     avatarColor: '#1B3FFF', isNpc: true, x:   4.5, y: 0.0,  z:  -4.0, rotationY:  0.5, currentEmote: 'Hello! Enjoying the sights! 👋' },
+    { id: 'usr_rohan',  displayName: 'Rohan',   role: 'Tourista',     avatarColor: '#1B3FFF', isNpc: true, x:  -3.5, y: 0.0,  z:  -6.5, rotationY:  0.4, currentEmote: 'Hello! Enjoying the sights! 👋' },
     { id: 'usr_fatima', displayName: 'Fatima',  role: 'Spice Guide',  avatarColor: '#FF5722', isNpc: true, x:  -6.0, y: 0.0,  z:  26.0, rotationY:  1.2, currentEmote: 'The fragrant spices smell amazing! 🧄' },
     { id: 'usr_alex',   displayName: 'Alex',    role: 'Traveler',     avatarColor: '#10B981', isNpc: true, x:  26.0, y: 3.6,  z:   2.0, rotationY: -1.5, currentEmote: 'Crossing the Creek! 🌉' },
     { id: 'usr_zayn',   displayName: 'Zayn',    role: 'Local',        avatarColor: '#EC4899', isNpc: true, x:  48.0, y: 0.0,  z: -34.0, rotationY: -0.8, currentEmote: 'So peaceful by the fountain ⛲' },
@@ -534,7 +543,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       }
     };
     updateAtmosphereRef.current = updateAtmosphere;
-    updateAtmosphere('day');
+    updateAtmosphere(isDarkMode ? 'night' : 'day');
 
     // 5. SHARED MATERIALS
     const sharedSandMat     = new THREE.MeshLambertMaterial({ color: '#E8D2A6' });
@@ -1455,7 +1464,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       return g;
     };
     const palmPositions = [
-      [6, -8], [5, 12], [-8, -10], [-10, 16], [2, -2],
+      [6, -8], [5, 12], [-8, -10], [-10, 16], [-4, -14],
       [45, -15], [45, 10], [38, -35], [38, 30], [48, -45], [54, -42], [-54, -48], [-44, -62],
       // Al Qasba Seaside Boulevard & Promenade Greenery
       [-20, 48], [-32, 48], [-44, 48], [-14, 34], [-15, 24],
@@ -2418,6 +2427,8 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
             ? rp.currentEmote
             : undefined;
         updateCharacterBillboard(entry.bb, rp.displayName, rp.role, !rp.isNpc, activeSpeech);
+        const distToCam = camera.position.distanceTo(entry.group.position);
+        entry.bb.sprite.visible = distToCam > 3.6 && distToCam < 65;
 
         const distToLocal = Math.hypot(
           playerGroup.position.x - entry.group.position.x,
@@ -2496,7 +2507,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       className={`relative w-full flex-1 h-full min-h-0 overflow-hidden transition-colors duration-500 ${
         isFullscreen
           ? 'rounded-none border-0 shadow-none'
-          : 'rounded-2xl border-[2.5px] border-[#111827] shadow-[4px_4px_0px_#111827]'
+          : 'rounded-2xl border-[2.5px] border-[#111827] dark:border-[#CBD5E1] shadow-[4px_4px_0px_#111827] dark:shadow-[4px_4px_0px_#334155]'
       } ${
         timeOfDay === 'night' ? 'bg-[#0F172A]' : timeOfDay === 'sunset' ? 'bg-[#F97316]' : 'bg-[#87CEEB]'
       }`}
@@ -2556,7 +2567,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
 
       {/* Player speech bubble emote */}
       {playerEmote && playerEmote.expires > Date.now() && (
-        <div className="absolute top-24 sm:top-28 left-1/2 -translate-x-1/2 z-30 px-4 py-2 bg-white border-2 border-[#111827] rounded-2xl shadow-[4px_4px_0px_#111827] font-comic text-xl text-[#111827] animate-bounce pointer-events-none">
+        <div className="absolute top-24 sm:top-28 left-1/2 -translate-x-1/2 z-30 px-4 py-2 bg-white dark:bg-[#162033] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-2xl shadow-[4px_4px_0px_#111827] dark:shadow-[4px_4px_0px_#334155] font-comic text-xl text-[#111827] dark:text-[#F8FAFC] animate-bounce pointer-events-none">
           {playerEmote.text}
         </div>
       )}
@@ -2565,7 +2576,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       {nearbyPlayerName && (
         <div className="absolute bottom-24 sm:bottom-36 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1 pointer-events-none">
           {nearbyPlayerEmote && (
-            <div className="px-3 py-1.5 bg-white border-2 border-[#111827] rounded-xl shadow-[3px_3px_0px_#111827] font-comic text-xs sm:text-sm text-[#111827] animate-bounce max-w-[280px] text-center">
+            <div className="px-3 py-1.5 bg-white dark:bg-[#162033] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155] font-comic text-xs sm:text-sm text-[#111827] dark:text-[#F8FAFC] animate-bounce max-w-[280px] text-center">
               "{nearbyPlayerEmote}"
             </div>
           )}
@@ -2583,10 +2594,10 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       ) : (
         <div className="hidden md:flex absolute bottom-5 left-4 z-30 flex-col items-start gap-1.5 pointer-events-auto">
           {showDesktopControls ? (
-            <div className="bg-[#FDFBF7]/95 border-2 border-[#111827] rounded-xl shadow-[3px_3px_0px_#111827] px-2.5 py-2 backdrop-blur-sm max-w-[270px]">
-              <div className="flex items-center justify-between gap-2 border-b border-[#111827]/15 pb-1 mb-1.5">
-                <span className="font-display font-black text-[10px] uppercase tracking-wide text-[#111827] flex items-center gap-1">
-                  <Keyboard className="w-3 h-3 text-[#1B3FFF]" />
+            <div className="bg-[#FDFBF7]/95 dark:bg-[#162033]/95 border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl shadow-[3px_3px_0px_#111827] dark:shadow-[3px_3px_0px_#334155] px-2.5 py-2 backdrop-blur-sm max-w-[270px]">
+              <div className="flex items-center justify-between gap-2 border-b border-[#111827]/15 dark:border-slate-700 pb-1 mb-1.5">
+                <span className="font-display font-black text-[10px] uppercase tracking-wide text-[#111827] dark:text-[#F8FAFC] flex items-center gap-1">
+                  <Keyboard className="w-3 h-3 text-[#1B3FFF] dark:text-[#60A5FA]" />
                   PC Controls
                 </span>
                 <div className="flex items-center gap-1">
@@ -2596,7 +2607,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
                       showTouchJoystickRef.current = true;
                       setShowTouchJoystick(true);
                     }}
-                    className="px-1.5 py-0.5 bg-white hover:bg-amber-100 border border-[#111827] rounded text-[9px] font-mono font-bold text-[#111827]"
+                    className="px-1.5 py-0.5 bg-white dark:bg-[#0F172A] hover:bg-amber-100 dark:hover:bg-slate-800 border border-[#111827] dark:border-[#CBD5E1] rounded text-[9px] font-mono font-bold text-[#111827] dark:text-[#F8FAFC]"
                     title="Switch to Touch Joystick overlay"
                   >
                     Stick
@@ -2604,22 +2615,22 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowDesktopControls(false)}
-                    className="px-1.5 py-0.5 bg-[#111827] text-white rounded text-[9px] font-mono font-bold hover:bg-gray-800"
+                    className="px-1.5 py-0.5 bg-[#111827] dark:bg-[#1B3FFF] text-white rounded text-[9px] font-mono font-bold hover:bg-gray-800 dark:hover:bg-[#1532CC]"
                     title="Hide keybind strip (H)"
                   >
                     Hide [H]
                   </button>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-x-2.5 gap-y-1 text-[9.5px] font-mono text-[#111827]">
-                <div><kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">WASD</kbd> Move</div>
-                <div><kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">Q/E</kbd> Orbit</div>
-                <div><kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">Shift</kbd> Sprint</div>
-                <div><kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">Scroll</kbd> Zoom</div>
-                <div><kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">Space</kbd> Jump</div>
-                <div><kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">L</kbd> Free-Look</div>
-                <div><kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">T</kbd> Chat · <kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">1-3</kbd> Pose</div>
-                <div><kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">F</kbd> Full · <kbd className="px-1 py-0.2 bg-white border border-[#111827] rounded font-black">M</kbd> Map</div>
+              <div className="grid grid-cols-2 gap-x-2.5 gap-y-1 text-[9.5px] font-mono text-[#111827] dark:text-[#F8FAFC]">
+                <div><kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">WASD</kbd> Move</div>
+                <div><kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">Q/E</kbd> Orbit</div>
+                <div><kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">Shift</kbd> Sprint</div>
+                <div><kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">Scroll</kbd> Zoom</div>
+                <div><kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">Space</kbd> Jump</div>
+                <div><kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">L</kbd> Free-Look</div>
+                <div><kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">T</kbd> Chat · <kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">1-3</kbd> Pose</div>
+                <div><kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">F</kbd> Full · <kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">M</kbd> Map</div>
               </div>
             </div>
           ) : (
@@ -2627,9 +2638,9 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
               type="button"
               onClick={() => setShowDesktopControls(true)}
               title="Show PC Keyboard Controls (H)"
-              className="px-2.5 py-1.5 bg-[#FDFBF7]/95 hover:bg-[#FBBF24] border-2 border-[#111827] rounded-xl shadow-[2px_2px_0px_#111827] flex items-center gap-1.5 font-mono font-black text-[10px] text-[#111827]"
+              className="px-2.5 py-1.5 bg-[#FDFBF7]/95 dark:bg-[#162033]/95 hover:bg-[#FBBF24] dark:hover:bg-[#FBBF24] hover:text-[#111827] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl shadow-[2px_2px_0px_#111827] dark:shadow-[2px_2px_0px_#334155] flex items-center gap-1.5 font-mono font-black text-[10px] text-[#111827] dark:text-[#F8FAFC]"
             >
-              <Keyboard className="w-3.5 h-3.5 text-[#1B3FFF]" />
+              <Keyboard className="w-3.5 h-3.5 text-[#1B3FFF] dark:text-[#60A5FA]" />
               <span>KEYS [H]</span>
             </button>
           )}

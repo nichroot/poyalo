@@ -3,12 +3,26 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
   body {
     background-color: #FDFBF7;
     color: #111827;
     font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  html.dark body {
+    background-color: #0B1120;
+    color: #F8FAFC;
   }
 }
 
@@ -23,21 +37,37 @@
   background-size: 10px 10px;
 }
 
+html.dark .comic-cover-halftone {
+  background-image: radial-gradient(rgba(226, 232, 240, 0.35) 1.5px, transparent 1.5px);
+}
+
 /* Hard offset neo-brutalist borders & shadows */
 .brutal-border {
   border: 2.5px solid #111827;
+}
+html.dark .brutal-border {
+  border-color: #CBD5E1;
 }
 
 .brutal-shadow {
   box-shadow: 4px 4px 0px #111827;
 }
+html.dark .brutal-shadow {
+  box-shadow: 4px 4px 0px #334155;
+}
 
 .brutal-shadow-sm {
   box-shadow: 2px 2px 0px #111827;
 }
+html.dark .brutal-shadow-sm {
+  box-shadow: 2px 2px 0px #334155;
+}
 
 .brutal-shadow-lg {
   box-shadow: 6px 6px 0px #111827;
+}
+html.dark .brutal-shadow-lg {
+  box-shadow: 6px 6px 0px #334155;
 }
 
 .brutal-shadow-orange {
@@ -52,6 +82,9 @@
 .brutal-btn:active {
   transform: translate(2px, 2px);
   box-shadow: 2px 2px 0px #111827;
+}
+html.dark .brutal-btn:active {
+  box-shadow: 2px 2px 0px #334155;
 }
 
 /* Comic Speech Bubble Tails */
@@ -103,12 +136,35 @@
   z-index: 1;
 }
 
+.speech-shout.speech-tail-bottom-left::before,
+.speech-shout.speech-tail-bottom-right::before {
+  border-color: #FEF08A transparent transparent transparent;
+}
+
+html.dark .speech-tail-bottom-left::after,
+html.dark .speech-tail-bottom-right::after {
+  border-color: #CBD5E1 transparent transparent transparent;
+}
+
+html.dark .speech-tail-bottom-left::before,
+html.dark .speech-tail-bottom-right::before {
+  border-color: #1E293B transparent transparent transparent;
+}
+
+html.dark .speech-shout.speech-tail-bottom-left::before,
+html.dark .speech-shout.speech-tail-bottom-right::before {
+  border-color: #FEF08A transparent transparent transparent;
+}
+
 /* Perforation Tear Line */
 .perforation-line {
   background-image: linear-gradient(to right, #111827 50%, rgba(255, 255, 255, 0) 0%);
   background-position: bottom;
   background-size: 12px 2px;
   background-repeat: repeat-x;
+}
+html.dark .perforation-line {
+  background-image: linear-gradient(to right, #94A3B8 50%, rgba(15, 23, 42, 0) 0%);
 }
 
 /* Mobile Safe Areas */
