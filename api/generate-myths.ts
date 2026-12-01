@@ -104,7 +104,7 @@ Return ONLY a valid JSON array of 4 distinct myth objects matching this schema:
   }
 ]`;
 
-      const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+      const modelsToTry = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
       let parsedMyths: any = null;
 
       for (const model of modelsToTry) {

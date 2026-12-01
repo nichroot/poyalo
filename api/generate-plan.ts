@@ -406,7 +406,7 @@ Return ONLY a valid JSON object matching this schema:
   ]
 }`;
 
-      const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+      const modelsToTry = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
       let parsed: any = null;
 
       for (const model of modelsToTry) {
@@ -448,14 +448,18 @@ Return ONLY a valid JSON object matching this schema:
       }
 
       if (parsed) {
-        return res.status(200).json(parsed);
+        return res.status(200).json({ ...parsed, source: 'gemini' });
       }
     } catch (err: any) {
       console.error('[POYALO API Plan] Error in live Gemini generation:', err?.message);
     }
   }
 
-  // Guaranteed fallback plan: ALWAYS succeeds with 200 OK
+  // Fallback signal so client knows live Gemini did not run and can use local verified catalog or custom key
   const fallback = generateFallbackPlan(prompt);
-  return res.status(200).json(fallback);
+  return res.status(200).json({
+    ...fallback,
+    source: 'fallback',
+    reason: !apiKey ? 'NO_API_KEY' : 'GEMINI_UNAVAILABLE'
+  });
 }

@@ -229,7 +229,7 @@ Return ONLY a valid JSON object matching this schema:
   "sources": ["Authentic Reference 1", "Authentic Reference 2"]
 }`;
 
-      const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+      const modelsToTry = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
       let parsedComic: any = null;
 
       for (const model of modelsToTry) {

@@ -265,7 +265,7 @@ export async function generateAIPlan(userPrompt: string): Promise<GeneratedPlanR
     });
     if (res.ok) {
       const data = await res.json();
-      if (data && (data.days?.length > 0 || data.stops?.length > 0)) {
+      if (data && data.source !== 'fallback' && (data.days?.length > 0 || data.stops?.length > 0)) {
         const totalDays = data.totalDays || data.days?.length || 1;
         const normalizedDays: ItineraryDay[] = (data.days && data.days.length > 0)
           ? data.days.map((d: any, dIdx: number) => ({
@@ -347,7 +347,7 @@ Return ONLY a valid JSON object matching this schema:
   ]
 }`;
 
-      const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+      const modelsToTry = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
       let parsedJson: any = null;
 
       for (const model of modelsToTry) {
@@ -371,7 +371,9 @@ Return ONLY a valid JSON object matching this schema:
             const data = await response.json();
             const textContent = data.candidates?.[0]?.content?.parts?.[0]?.text;
             if (textContent) {
-              const resJson = JSON.parse(textContent);
+              const cleanText = textContent.replace(/```json\s*|```/g, '').trim();
+              const rawJson = JSON.parse(cleanText);
+              const resJson = Array.isArray(rawJson) ? rawJson[0] : rawJson;
               if (resJson && (resJson.days?.length > 0 || resJson.stops?.length > 0)) {
                 parsedJson = resJson;
                 break;
@@ -611,7 +613,7 @@ Return a valid JSON object matching this schema:
   "sources": ["Source 1", "Source 2"]
 }`;
 
-      const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+      const modelsToTry = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
       for (const model of modelsToTry) {
         try {
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
@@ -794,7 +796,7 @@ Return ONLY a valid JSON array of 4 distinct myth objects matching this schema:
   }
 ]`;
 
-      const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+      const modelsToTry = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
       for (const model of modelsToTry) {
         try {
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
