@@ -199,7 +199,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
   const jumpRequestedAtRef = useRef<number>(0);
   const speedBoostExpiresRef = useRef<number>(0);
   const speedBoostActiveRef = useRef<boolean>(false); // mirrors React state without triggering renders every frame
-  const teleportTargetRef = useRef<{ x: number; y: number; z: number; landmarkName: string } | null>(null);
+  const teleportTargetRef = useRef<{ x: number; y: number; z: number; landmarkName: string; cameraAngle?: number } | null>(null);
   const activeWaypointRef = useRef<WorldLandmark | null>(null);
   const moveVectorRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const keysPressed = useRef<{ [key: string]: boolean }>({});
@@ -228,8 +228,8 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
     { id: 'usr_fatima', displayName: 'Fatima',  role: 'Spice Guide',  avatarColor: '#FF5722', isNpc: true, x:  -7.0, y: 0.0,  z:  28.0, rotationY: -1.5, currentEmote: 'The fragrant spices smell amazing! 🧄' },
     { id: 'usr_alex',   displayName: 'Alex',    role: 'Traveler',     avatarColor: '#10B981', isNpc: true, x:  26.0, y: 3.6,  z:   2.0, rotationY: -1.5, currentEmote: 'Crossing the Creek! 🌉' },
     { id: 'usr_zayn',   displayName: 'Zayn',    role: 'Local',        avatarColor: '#EC4899', isNpc: true, x:  44.0, y: 0.0,  z: -31.0, rotationY: -0.8, currentEmote: 'So peaceful by the fountain ⛲' },
-    { id: 'usr_aadhu',  displayName: 'Aadhu',   role: 'Runner',       avatarColor: '#EF4444', customVariant: 'aadhu', isNpc: true, x: -29.8, y: 0.2,  z:  57.6, rotationY:  0.75, scale: 0.72, currentEmote: 'Bro Momo, seriously—why is Neychor literally the best?! 🤔👑' },
-    { id: 'usr_momo',   displayName: 'Momo',    role: 'Local',        avatarColor: '#93C5FD', customVariant: 'momo',  isNpc: true, x: -27.6, y: 0.2,  z:  57.6, rotationY: -0.75, scale: 1.00, currentEmote: 'Idk man, don’t ask—Neychor just IS the absolute best! 😎👑' },
+    { id: 'usr_aadhu',  displayName: 'Aadhu',   role: 'Runner',       avatarColor: '#EF4444', customVariant: 'aadhu', isNpc: true, x: -31.6, y: 0.25, z:  56.0, rotationY:  0.35, scale: 0.80, currentEmote: 'Bro Momo, seriously—why is Neychor literally the best?! 🤔👑' },
+    { id: 'usr_momo',   displayName: 'Momo',    role: 'Local',        avatarColor: '#93C5FD', customVariant: 'momo',  isNpc: true, x: -28.4, y: 0.25, z:  56.0, rotationY: -0.35, scale: 1.04, currentEmote: 'Idk man, don’t ask—Neychor just IS the absolute best! 😎👑' },
     { id: 'usr_karim',  displayName: 'Karim',   role: 'Karak Master', avatarColor: '#EF4444', isNpc: true, x:  82.5, y: 0.0,  z:  10.5, rotationY: -1.1, currentEmote: 'Fresh saffron Karak & sea breeze! ☕' },
     { id: 'usr_nova',   displayName: 'Nova',    role: 'Sky Pilot',    avatarColor: '#06B6D4', isNpc: true, x:   4.0, y: 0.0,  z: -90.0, rotationY:  0.2, currentEmote: 'Holo-Deck views are unreal from up top! 🛸' },
     { id: 'usr_layla',  displayName: 'Layla',   role: 'Historian',    avatarColor: '#B45309', isNpc: true, x: -79.5, y: 0.15, z:  34.0, rotationY:  1.4, currentEmote: 'Welcome to Al Reef courtyard! 🧭' },
@@ -371,14 +371,18 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
   }, [showBadge]);
 
   const handleLocatePlayer = useCallback((player: RemotePlayer) => {
-    const safeX = player.x > 89 && (player.z < 11 || player.z > 17)
+    const faceAngle = player.rotationY || 0;
+    const targetX = player.x + Math.sin(faceAngle) * 2.6;
+    const targetZ = player.z + Math.cos(faceAngle) * 2.6;
+    const safeX = targetX > 89 && (targetZ < 11 || targetZ > 17)
       ? 88.5
-      : Math.max(-113, Math.min(112, player.x + 2.4));
+      : Math.max(-113, Math.min(112, targetX));
     teleportTargetRef.current = {
       x: safeX,
       y: player.y || 0,
-      z: Math.max(-123, Math.min(123, player.z + 2.4)),
+      z: Math.max(-123, Math.min(123, targetZ)),
       landmarkName: player.displayName,
+      cameraAngle: faceAngle,
     };
   }, []);
 
@@ -417,11 +421,23 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
   }, [showPlaceSearch, showRoleplayDrawer]);
 
   const handleTeleportTo = useCallback((landmark: WorldLandmark) => {
+    if (landmark.id === 'qasba-canal') {
+      teleportTargetRef.current = {
+        x: -30,
+        y: 0.25,
+        z: 58.6,
+        landmarkName: landmark.name,
+        cameraAngle: 0,
+      };
+      return;
+    }
+    const isSouth = landmark.coords.z > 0;
     teleportTargetRef.current = {
       x: landmark.coords.x,
       y: landmark.coords.y,
-      z: landmark.coords.z + (landmark.coords.z > 0 ? -4.5 : 4.5),
-      landmarkName: landmark.name
+      z: landmark.coords.z + (isSouth ? -4.5 : 4.5),
+      landmarkName: landmark.name,
+      cameraAngle: isSouth ? Math.PI : 0,
     };
   }, []);
 
@@ -1782,7 +1798,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       [45, -15], [45, 10], [38, -35], [38, 30], [48, -45], [54, -42], [-54, -48], [-44, -62],
       // Al Qasba Seaside Boulevard & Promenade Greenery
       [-20, 48], [-32, 48], [-44, 48], [-14, 34], [-15, 24],
-      [-24, 53], [-36, 53], [-46, 53], [-24, 77], [-36, 77], [-46, 77],
+      [-18, 52], [-42, 52], [-48, 53], [-18, 78], [-42, 78], [-48, 77],
       // Jumeirah Beachfront, North Future Blvd & West Oasis Amphitheater Palms
       [74, -4], [74, 22], [86, -8], [86, 26], [88, 40],
       [-8, -76], [8, -76],
@@ -2205,13 +2221,22 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       const time  = clock.getElapsedTime();
       const now   = Date.now();
 
-      // TELEPORT — consume queue atomically
+      // TELEPORT — consume queue atomically & snap camera cleanly toward landmark/target
       if (teleportTargetRef.current) {
         const tgt = teleportTargetRef.current;
         teleportTargetRef.current = null;
         playerGroup.position.set(tgt.x, tgt.y + 0.8, tgt.z);
         velocity.set(0, 0, 0);
         playerY = tgt.y; playerVelY = 0; isGrounded = true;
+        if (typeof tgt.cameraAngle === 'number') {
+          cameraAngle = tgt.cameraAngle;
+          camera.position.set(
+            tgt.x + Math.sin(cameraAngle) * Math.cos(cameraPitch) * camDist,
+            tgt.y + Math.sin(cameraPitch) * camDist + 1.0,
+            tgt.z + Math.cos(cameraAngle) * Math.cos(cameraPitch) * camDist
+          );
+          camera.lookAt(tgt.x, tgt.y + 1.0, tgt.z);
+        }
         playSoundEffect('teleport');
         showBadge(`TELEPORTED TO ${tgt.landmarkName.toUpperCase()}!`, '🚀');
       }
@@ -2695,7 +2720,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
           group.position.set(rp.x, rp.y || 0, rp.z);
           group.rotation.y = rp.rotationY || 0;
 
-          const bb = createCharacterBillboard(rp.customVariant === 'aadhu' ? 3.85 : 3.1);
+          const bb = createCharacterBillboard(rp.customVariant === 'aadhu' ? 4.05 : 3.1);
           group.add(bb.sprite);
           scene.add(group);
 

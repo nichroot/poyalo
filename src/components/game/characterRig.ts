@@ -47,7 +47,7 @@ function addPastedPhotoFace(
     map: faceTex,
     emissive: '#FFFFFF',
     emissiveMap: faceTex,
-    emissiveIntensity: 0.55,
+    emissiveIntensity: 0.68,
     transparent: true,
     polygonOffset: true,
     polygonOffsetFactor: -1,
@@ -58,10 +58,10 @@ function addPastedPhotoFace(
       headRadius + 0.008,
       22,
       16,
-      Math.PI * 0.21,
-      Math.PI * 0.58,
       Math.PI * 0.20,
-      Math.PI * 0.60
+      Math.PI * 0.60,
+      Math.PI * 0.19,
+      Math.PI * 0.62
     ),
     faceMat
   );
@@ -215,19 +215,19 @@ export function createCharacterRig(
     umbrellaG.rotation.set(-0.42, 0, -0.14);
     rArmG.add(umbrellaG);
 
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.14, 8), skinMat);
-    neck.position.y = 1.63;
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.16, 8), skinMat);
+    neck.position.y = 1.64;
     rg.add(neck);
 
-    addPastedPhotoFace(rg, skinMat, aadhuFaceUrl, 0.34, 1.94);
+    addPastedPhotoFace(rg, skinMat, aadhuFaceUrl, 0.38, 1.98);
 
-    // Back/top hair dome (kept cleanly behind the pasted front face bangs)
+    // Back/top hair dome sized cleanly for Aadhu's expressive comic kid head
     const hairTop = new THREE.Mesh(
-      new THREE.SphereGeometry(0.352, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.54),
+      new THREE.SphereGeometry(0.392, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.54),
       hairMat
     );
-    hairTop.position.set(0, 1.96, -0.05);
-    hairTop.rotation.x = -0.35;
+    hairTop.position.set(0, 2.00, -0.06);
+    hairTop.rotation.x = -0.36;
     hairTop.castShadow = true;
     rg.add(hairTop);
 

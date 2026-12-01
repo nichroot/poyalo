@@ -138,8 +138,8 @@ export const WORLD_LANDMARKS: WorldLandmark[] = [
     category: 'leisure',
     district: 'Al Qasba Cultural District',
     emoji: '🛶',
-    description: 'Venetian-style turquoise canal spanned by twin pedestrian footbridges, waterfront café terraces, and Moorish pavilion. Meet Aadhu & Momo strolling by the canal!',
-    coords: { x: -30, y: 0.6, z: 65 },
+    description: 'Venetian-style turquoise canal spanned by twin pedestrian footbridges, waterfront café terraces, and Moorish pavilion. Meet Aadhu & Momo facing the promenade!',
+    coords: { x: -30, y: 0.6, z: 63.3 },
     color: '#06B6D4',
     badge: 'CANAL PROMENADE',
     tags: ['qasba', 'canal', 'venetian', 'bridges', 'sharjah', 'waterfront', 'cafe', 'promenade', 'aadhu', 'momo']
