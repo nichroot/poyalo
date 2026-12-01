@@ -66,3 +66,16 @@ export interface PlayerStats {
 }
 
 export type TravelEmote = 'Hello! 👋' | 'Let\'s Go! 🚀' | 'Photo Spot! 📸' | 'Follow Me! 🗺️' | 'Marhaba! 👋' | 'Yalla! 🚀' | 'Karak Tea? ☕';
+
+export type MinigameMode = '1p' | '2p' | '3p';
+
+export interface MinigameNetworkEvent {
+  type: 'mg_lobby' | 'mg_start' | 'mg_progress' | 'mg_round' | 'mg_answer' | 'mg_finish' | 'mg_leave';
+  gameMode: '2p' | '3p';
+  matchId: string;
+  senderId: string;
+  senderName: string;
+  avatarColor: string;
+  payload?: Record<string, unknown>;
+  timestamp: number;
+}

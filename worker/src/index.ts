@@ -226,6 +226,37 @@ export class WorldRoom extends DurableObject<Env> {
           timestamp: Date.now(),
         },
       });
+      return;
+    }
+
+    if (msg.type === 'minigame' && msg.event && typeof msg.event === 'object') {
+      const ev = msg.event as Record<string, unknown>;
+      const evType = cleanStr(ev.type, 24, '');
+      const gameMode = ev.gameMode === '2p' || ev.gameMode === '3p' ? ev.gameMode : '';
+      const matchId = cleanStr(ev.matchId, 40, '');
+      if (!evType || !gameMode || !matchId) return;
+
+      const safePayload =
+        ev.payload && typeof ev.payload === 'object' && !Array.isArray(ev.payload)
+          ? ev.payload
+          : {};
+
+      this.broadcast(
+        {
+          type: 'minigame',
+          event: {
+            type: evType,
+            gameMode,
+            matchId,
+            senderId: current.id,
+            senderName: current.displayName,
+            avatarColor: current.avatarColor,
+            payload: safePayload,
+            timestamp: Date.now(),
+          },
+        },
+        ws
+      );
     }
   }
 

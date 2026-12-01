@@ -1,5 +1,6 @@
 import {
   ChatMessage,
+  MinigameNetworkEvent,
   MultiplayerConnectionMode,
   RemotePlayer,
   RoleplayAction,
@@ -174,6 +175,7 @@ export interface MultiplayerCallbacks {
   onModeChange: (mode: MultiplayerConnectionMode, detail?: string) => void;
   onPlayersChange: (players: RemotePlayer[]) => void;
   onChatMessage: (message: ChatMessage) => void;
+  onMinigameEvent?: (event: MinigameNetworkEvent) => void;
 }
 
 export interface OutgoingPlayerState {
@@ -361,6 +363,8 @@ export class MultiplayerClient {
           this.emitPlayers();
         } else if (msg.type === 'chat' && msg.message) {
           this.callbacks.onChatMessage(msg.message);
+        } else if (msg.type === 'minigame' && msg.event) {
+          this.callbacks.onMinigameEvent?.(msg.event as MinigameNetworkEvent);
         }
       };
 
@@ -444,6 +448,11 @@ export class MultiplayerClient {
         this.emitPlayers();
       }
       this.callbacks.onChatMessage(chat);
+      return;
+    }
+
+    if (msg.type === 'minigame' && msg.event) {
+      this.callbacks.onMinigameEvent?.(msg.event as MinigameNetworkEvent);
       return;
     }
 
@@ -542,6 +551,27 @@ export class MultiplayerClient {
         senderId: this.profile.id,
         player: this.buildLocalPlayerPayload(),
       });
+    }
+  }
+
+  public sendMinigameEvent(
+    ev: Omit<MinigameNetworkEvent, 'senderId' | 'senderName' | 'avatarColor' | 'timestamp'>
+  ): void {
+    const fullEvent: MinigameNetworkEvent = {
+      ...ev,
+      senderId: this.profile.id,
+      senderName: this.profile.displayName,
+      avatarColor: this.profile.avatarColor,
+      timestamp: Date.now(),
+    };
+
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({ type: 'minigame', event: fullEvent }));
+      return;
+    }
+
+    if (this.bc) {
+      this.postLocal({ type: 'minigame', senderId: this.profile.id, event: fullEvent });
     }
   }
 

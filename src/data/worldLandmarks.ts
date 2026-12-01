@@ -239,5 +239,17 @@ export const WORLD_LANDMARKS: WorldLandmark[] = [
     color: '#DC2626',
     badge: 'KNOWLEDGE PARK',
     tags: ['middlesex', 'university', 'mdx', 'campus', 'college', 'knowledge', 'park', 'senju', 'study']
+  },
+  {
+    id: 'global-village',
+    name: 'Global Village Dubai',
+    category: 'leisure',
+    district: 'Global Village Festival Grounds',
+    emoji: '🎡',
+    description: 'Festive Gate of the World & country pavilions featuring live 1P, 2P, and 3P multiplayer Carnaval minigame booths!',
+    coords: { x: 11, y: 0.6, z: 92 },
+    color: '#EC4899',
+    badge: '1P · 2P · 3P GAMES',
+    tags: ['global', 'village', 'carnaval', 'minigames', 'multiplayer', 'pavilions', 'arcade', 'festival', '1p', '2p', '3p']
   }
 ];

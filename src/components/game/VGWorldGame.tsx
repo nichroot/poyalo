@@ -6,12 +6,15 @@ import { WORLD_LANDMARKS, WorldLandmark } from '../../data/worldLandmarks';
 import {
   ChatMessage,
   CollectibleItem,
+  MinigameMode,
+  MinigameNetworkEvent,
   MultiplayerConnectionMode,
   RemotePlayer,
   RoleplayAction,
   RoleplayProfile,
   TravelEmote
 } from '../../types/game';
+import { GlobalVillageArcadeModal } from './GlobalVillageArcadeModal';
 import {
   applyCharacterPose,
   CharacterBillboard,
@@ -175,6 +178,19 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [currentAction, setCurrentAction] = useState<RoleplayAction>('idle');
 
+  // Global Village Carnaval Minigames state
+  const [showGlobalVillageModal, setShowGlobalVillageModal] = useState<boolean>(false);
+  const [gvInitialMode, setGvInitialMode] = useState<MinigameMode>('1p');
+  const [nearGvZone, setNearGvZone] = useState<MinigameMode | 'hub' | null>(null);
+  const [incomingMinigameEvent, setIncomingMinigameEvent] = useState<MinigameNetworkEvent | null>(null);
+  const [pendingMinigameInvite, setPendingMinigameInvite] = useState<{
+    gameMode: '2p' | '3p';
+    matchId: string;
+    hostName: string;
+  } | null>(null);
+  const lastGvZoneRef = useRef<MinigameMode | 'hub' | null>(null);
+  const openArcadeModalRef = useRef<((mode?: MinigameMode) => void) | null>(null);
+
   // Score callback & UI hotkey refs — prevent re-mounting 3D scene on React prop/state updates
   const onScoreUpdateRef = useRef(onScoreUpdate);
   useEffect(() => { onScoreUpdateRef.current = onScoreUpdate; }, [onScoreUpdate]);
@@ -272,6 +288,16 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       },
       onChatMessage: (message) => {
         setChatMessages((prev) => [...prev.slice(-29), message]);
+      },
+      onMinigameEvent: (ev) => {
+        setIncomingMinigameEvent(ev);
+        if (ev.type === 'mg_lobby' && ev.payload?.action === 'invite') {
+          setPendingMinigameInvite({
+            gameMode: ev.gameMode,
+            matchId: ev.matchId,
+            hostName: String(ev.payload?.hostName || ev.senderName),
+          });
+        }
       },
     });
     multiplayerClientRef.current = client;
@@ -413,12 +439,29 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
   }, [handleToggleTimeOfDay, handleSelectAction]);
 
   useEffect(() => {
-    modalOpenRef.current = showPlaceSearch || showRoleplayDrawer;
-    if (showPlaceSearch || showRoleplayDrawer) {
+    modalOpenRef.current = showPlaceSearch || showRoleplayDrawer || showGlobalVillageModal;
+    if (showPlaceSearch || showRoleplayDrawer || showGlobalVillageModal) {
       keysPressed.current = {};
       exitPointerLockRef.current?.();
     }
-  }, [showPlaceSearch, showRoleplayDrawer]);
+  }, [showPlaceSearch, showRoleplayDrawer, showGlobalVillageModal]);
+
+  const handleOpenGlobalVillageArcade = useCallback((mode: MinigameMode = '1p') => {
+    setGvInitialMode(mode);
+    setShowGlobalVillageModal(true);
+    exitPointerLockRef.current?.();
+  }, []);
+
+  useEffect(() => {
+    openArcadeModalRef.current = handleOpenGlobalVillageArcade;
+  }, [handleOpenGlobalVillageArcade]);
+
+  const handleAwardMinigamePoints = useCallback((points: number, label: string, emoji: string) => {
+    scoreRef.current += points;
+    setScore(scoreRef.current);
+    onScoreUpdateRef.current?.(scoreRef.current, collectedIdsRef.current.size);
+    showBadge(label, emoji);
+  }, [showBadge]);
 
   const handleTeleportTo = useCallback((landmark: WorldLandmark) => {
     if (landmark.id === 'qasba-canal') {
@@ -428,6 +471,16 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
         z: 58.6,
         landmarkName: landmark.name,
         cameraAngle: 0,
+      };
+      return;
+    }
+    if (landmark.id === 'global-village') {
+      teleportTargetRef.current = {
+        x: 11,
+        y: 0.12,
+        z: 87.2,
+        landmarkName: landmark.name,
+        cameraAngle: Math.PI,
       };
       return;
     }
@@ -514,8 +567,10 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
     lanternWest.position.set(-88, 6.0, 32);
     const lanternMdx    = new THREE.PointLight('#F87171', 0, 28);
     lanternMdx.position.set(66, 5.2, -59.5);
+    const lanternGv     = new THREE.PointLight('#F472B6', 0, 38);
+    lanternGv.position.set(11, 7.5, 95);
     const lanternGlowMat = new THREE.MeshBasicMaterial({ color: '#FEF3C7' });
-    scene.add(lanternBridge, lanternBurj, lanternSouk, lanternCamp, lanternEast, lanternWest, lanternMdx);
+    scene.add(lanternBridge, lanternBurj, lanternSouk, lanternCamp, lanternEast, lanternWest, lanternMdx, lanternGv);
 
     // Star field — only visible at night
     const starGeo = new THREE.BufferGeometry();
@@ -568,7 +623,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
         lanternBridge.intensity = 1.2; lanternBurj.intensity = 0.8;
         lanternSouk.intensity   = 1.0; lanternCamp.intensity = 1.5;
         lanternEast.intensity   = 1.8; lanternWest.intensity = 1.8;
-        lanternMdx.intensity    = 1.6;
+        lanternMdx.intensity    = 1.6; lanternGv.intensity   = 2.0;
         lanternGlowMat.color.set('#FBBF24');
         starMat.opacity = 0;
         cloudMat.color.set('#FDBA74');
@@ -583,7 +638,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
         lanternBridge.intensity = 2.8; lanternBurj.intensity = 3.5;
         lanternSouk.intensity   = 3.0; lanternCamp.intensity = 3.2;
         lanternEast.intensity   = 3.2; lanternWest.intensity = 3.2;
-        lanternMdx.intensity    = 3.0;
+        lanternMdx.intensity    = 3.0; lanternGv.intensity   = 3.6;
         lanternGlowMat.color.set('#FDE047');
         starMat.opacity = 1;
         cloudsGroup.visible = false; sunOrb.visible = false;
@@ -595,7 +650,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
         lanternBridge.intensity = 0; lanternBurj.intensity = 0;
         lanternSouk.intensity   = 0; lanternCamp.intensity = 0;
         lanternEast.intensity   = 0; lanternWest.intensity = 0;
-        lanternMdx.intensity    = 0;
+        lanternMdx.intensity    = 0; lanternGv.intensity   = 0;
         lanternGlowMat.color.set('#FEF3C7');
         starMat.opacity = 0;
         cloudMat.color.set('#FFFFFF');
@@ -705,7 +760,9 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       createRoad(12,  8, -76,  32),
       // Knowledge Park Boulevard spur leading to Middlesex University Dubai
       createRoad(36,  8,  52, -48),
-      createRoad(10, 12,  66, -50)
+      createRoad(10, 12,  66, -50),
+      // South Festival Boulevard linking to Global Village Gate of the World
+      createRoad(38,  8,  11,  80)
     );
 
     // Paved Pedestrian Walkway along Al Qasba Avenue
@@ -1731,6 +1788,175 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
     }
     scene.add(mdxGroup);
 
+    // 13f. GLOBAL VILLAGE DUBAI & CARNAVAL ARCADE GROUNDS (South Festival Zone at x: 11, z: 96)
+    const gvGroup = new THREE.Group();
+    const gvTerraMat   = new THREE.MeshLambertMaterial({ color: '#B45309' });
+    const gvCreamMat   = new THREE.MeshLambertMaterial({ color: '#FEF3C7' });
+    const gvMagentaMat = new THREE.MeshLambertMaterial({ color: '#EC4899', emissive: '#BE185D', emissiveIntensity: 0.25 });
+    const gvCyanMat    = new THREE.MeshLambertMaterial({ color: '#06B6D4', emissive: '#0891B2', emissiveIntensity: 0.3 });
+    const gvCrimsonMat = new THREE.MeshLambertMaterial({ color: '#DC2626' });
+
+    // Festival Plaza Floor (x: -5..27, z: 84..110)
+    const gvPlaza = new THREE.Mesh(new THREE.BoxGeometry(32, 0.12, 26), sharedWalkwayMat);
+    gvPlaza.position.set(11, 0.06, 97);
+    gvPlaza.receiveShadow = true;
+    const gvCarpetStrip = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.03, 21), gvMagentaMat);
+    gvCarpetStrip.position.set(11, 0.125, 95);
+    gvGroup.add(gvPlaza, gvCarpetStrip);
+
+    // Grand "Gate of the World" Entrance Arch (z: 84.5 — open 8.4m central walkthrough)
+    for (const gx of [5.5, 16.5]) {
+      const gTower = new THREE.Mesh(new THREE.BoxGeometry(2.6, 7.2, 2.6), gvTerraMat);
+      gTower.position.set(gx, 3.6, 84.5);
+      gTower.castShadow = true;
+      const gDome = new THREE.Mesh(new THREE.SphereGeometry(1.5, 14, 10), gvCreamMat);
+      gDome.position.set(gx, 7.5, 84.5);
+      const gSpire = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.5, 8), sharedGoldMat);
+      gSpire.position.set(gx, 9.4, 84.5);
+      const gLantern = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), lanternGlowMat);
+      gLantern.position.set(gx, 4.8, 83.0);
+      gvGroup.add(gTower, gDome, gSpire, gLantern);
+    }
+    const gBridge = new THREE.Mesh(new THREE.BoxGeometry(12.2, 1.4, 2.0), gvTerraMat);
+    gBridge.position.set(11, 6.2, 84.5);
+    gBridge.castShadow = true;
+    gvGroup.add(gBridge);
+
+    // Gate of the World Illuminated Signboard
+    const gvSignCanvas = document.createElement('canvas');
+    gvSignCanvas.width = 512;
+    gvSignCanvas.height = 128;
+    const gctx = gvSignCanvas.getContext('2d');
+    if (gctx) {
+      gctx.fillStyle = '#111827';
+      gctx.fillRect(0, 0, 512, 128);
+      gctx.strokeStyle = '#FBBF24';
+      gctx.lineWidth = 8;
+      gctx.strokeRect(6, 6, 500, 116);
+      gctx.fillStyle = '#FDE047';
+      gctx.font = 'bold 34px sans-serif';
+      gctx.textAlign = 'center';
+      gctx.fillText('GLOBAL VILLAGE DUBAI', 256, 56);
+      gctx.fillStyle = '#F472B6';
+      gctx.font = 'bold 20px monospace';
+      gctx.fillText('1P · 2P · 3P CARNAVAL MINIGAMES', 256, 94);
+    }
+    const gvSignTex = new THREE.CanvasTexture(gvSignCanvas);
+    gvSignTex.colorSpace = THREE.SRGBColorSpace;
+    const gvSignMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(9.6, 2.0, 2.15),
+      new THREE.MeshBasicMaterial({ map: gvSignTex })
+    );
+    gvSignMesh.position.set(11, 6.3, 84.5);
+    gvGroup.add(gvSignMesh);
+
+    // Central Wishing Fountain (11, 98.5)
+    const gvFBase = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 3.1, 0.55, 24), gvCreamMat);
+    gvFBase.position.set(11, 0.28, 98.5);
+    const gvFWater = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.12, 24), gvCyanMat);
+    gvFWater.position.set(11, 0.55, 98.5);
+    const gvFSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.65, 2.2, 10), sharedGoldMat);
+    gvFSpire.position.set(11, 1.35, 98.5);
+    const gvFTop = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), lanternGlowMat);
+    gvFTop.position.set(11, 2.75, 98.5);
+    gvGroup.add(gvFBase, gvFWater, gvFSpire, gvFTop);
+
+    // Three Cultural Pavilions framing West (India), South (Emirates), East (Tokyo Neon)
+    // 1. India Gate Pavilion (West: -2.2, 98.5)
+    const indBody = new THREE.Mesh(new THREE.BoxGeometry(4.6, 5.8, 9.0), gvTerraMat);
+    indBody.position.set(-2.2, 2.9, 98.5);
+    indBody.castShadow = true;
+    const indDome = new THREE.Mesh(new THREE.SphereGeometry(1.9, 14, 10), sharedGoldMat);
+    indDome.position.set(-2.2, 6.3, 98.5);
+    const indArch = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.6, 3.6), mdxDarkMat);
+    indArch.position.set(0.15, 1.8, 98.5);
+    gvGroup.add(indBody, indDome, indArch);
+
+    // 2. Emirates Pavilion (South: 11.0, 108.5)
+    const uaeBody = new THREE.Mesh(new THREE.BoxGeometry(11.0, 5.6, 4.2), gvCreamMat);
+    uaeBody.position.set(11, 2.8, 108.5);
+    uaeBody.castShadow = true;
+    const uaeDome = new THREE.Mesh(new THREE.SphereGeometry(2.1, 14, 10), gvCyanMat);
+    uaeDome.position.set(11, 6.1, 108.5);
+    const uaeTrim = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.45, 4.6), sharedGoldMat);
+    uaeTrim.position.set(11, 5.7, 108.5);
+    gvGroup.add(uaeBody, uaeDome, uaeTrim);
+
+    // 3. Tokyo Neon Pavilion (East: 24.2, 98.5)
+    const tokBody = new THREE.Mesh(new THREE.BoxGeometry(4.6, 5.4, 9.0), mdxDarkMat);
+    tokBody.position.set(24.2, 2.7, 98.5);
+    tokBody.castShadow = true;
+    const tokRoof = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.45, 9.8), gvCrimsonMat);
+    tokRoof.position.set(24.2, 5.6, 98.5);
+    const tokNeon = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.35, 8.6), gvCyanMat);
+    tokNeon.position.set(21.85, 4.4, 98.5);
+    gvGroup.add(tokBody, tokRoof, tokNeon);
+
+    // Spinning Mini-Carnaval Wheel behind South-East Pavilion
+    const gvWheelGroup = new THREE.Group();
+    const gvWheelRim = new THREE.Mesh(new THREE.TorusGeometry(4.2, 0.25, 8, 24), gvMagentaMat);
+    gvWheelGroup.add(gvWheelRim);
+    for (let s = 0; s < 6; s++) {
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.14, 8.2, 0.14), sharedGoldMat);
+      spoke.rotation.z = (s * Math.PI) / 6;
+      gvWheelGroup.add(spoke);
+    }
+    gvWheelGroup.position.set(22.5, 6.8, 108.2);
+    gvGroup.add(gvWheelGroup);
+
+    // 3 Interactive Minigame Booths (1P Solo, 2P Duel, 3P Triple Crown at z: 90.5)
+    const createGvBooth = (bx: number, bz: number, padColor: string, title: string, sub: string) => {
+      const bg = new THREE.Group();
+      const padMat = new THREE.MeshLambertMaterial({
+        color: padColor,
+        emissive: padColor,
+        emissiveIntensity: 0.45,
+      });
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.75, 0.12, 24), padMat);
+      ring.position.y = 0.08;
+      const kiosk = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.4, 0.65), sharedWoodMat);
+      kiosk.position.set(0, 1.2, 2.1);
+      kiosk.castShadow = true;
+      const awning = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.2, 1.3), padMat);
+      awning.position.set(0, 2.5, 1.85);
+      awning.rotation.x = 0.2;
+
+      const bc = document.createElement('canvas');
+      bc.width = 256;
+      bc.height = 128;
+      const bctx = bc.getContext('2d');
+      if (bctx) {
+        bctx.fillStyle = '#111827';
+        bctx.fillRect(0, 0, 256, 128);
+        bctx.fillStyle = padColor;
+        bctx.fillRect(0, 0, 256, 22);
+        bctx.fillStyle = '#FFFFFF';
+        bctx.font = 'bold 34px sans-serif';
+        bctx.textAlign = 'center';
+        bctx.fillText(title, 128, 72);
+        bctx.fillStyle = '#FDE047';
+        bctx.font = 'bold 20px monospace';
+        bctx.fillText(sub, 128, 108);
+      }
+      const bTex = new THREE.CanvasTexture(bc);
+      bTex.colorSpace = THREE.SRGBColorSpace;
+      const sign = new THREE.Mesh(
+        new THREE.BoxGeometry(2.3, 1.05, 0.16),
+        new THREE.MeshBasicMaterial({ map: bTex })
+      );
+      sign.position.set(0, 3.25, 2.0);
+      bg.add(ring, kiosk, awning, sign);
+      bg.position.set(bx, 0.1, bz);
+      return bg;
+    };
+    gvGroup.add(
+      createGvBooth(4.5, 90.2, '#FBBF24', '1P · SOLO', 'POP RUSH [G]'),
+      createGvBooth(11.0, 90.2, '#06B6D4', '2P · DUEL', 'KARAK RACE [G]'),
+      createGvBooth(17.5, 90.2, '#EC4899', '3P · CROWN', 'TRIPLE BLITZ [G]')
+    );
+
+    scene.add(gvGroup);
+
     // 14. SPEED BOOST PADS (cyan)
     const boostPadDefs = [
       { id: 'bp0', x: -10, z:   0 },
@@ -1993,6 +2219,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       if (e.key === 'Escape') {
         setShowPlaceSearch(false);
         setShowRoleplayDrawer(false);
+        setShowGlobalVillageModal(false);
         return;
       }
       if (lower === 'f') {
@@ -2000,6 +2227,9 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       } else if (lower === 'm') {
         exitPointerLock();
         setShowPlaceSearch(prev => !prev);
+      } else if (lower === 'g') {
+        exitPointerLock();
+        openArcadeModalRef.current?.(lastGvZoneRef.current && lastGvZoneRef.current !== 'hub' ? lastGvZoneRef.current : '1p');
       } else if (lower === 'p') {
         exitPointerLock();
         setShowRoleplayDrawer(prev => !prev);
@@ -2094,6 +2324,10 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       if (px >= -52 && px <= -8 && ((pz >= 50 && pz <= 58.5) || (pz >= 71.5 && pz <= 84))) {
         return 0.2;
       }
+      // Global Village Dubai Festival Grounds (x: -5..27, z: 84..110)
+      if (px >= -5 && px <= 27 && pz >= 84 && pz <= 110) {
+        return 0.12;
+      }
       // Jumeirah Sunset Timber Ocean Pier (x: 90..113.5, z: 10.5..17.5)
       if (px >= 90 && px <= 113.5 && pz >= 10.5 && pz <= 17.5) {
         return 0.35;
@@ -2172,6 +2406,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       { cx: 55,  cz:  50, r: 5.2 }, // Ain Dubai Base & Support Legs
       { cx: -48, cz: -51.8, r: 1.1 }, // Bedouin Desert Camp Campfire Stone Ring
       { cx: 50,  cz: -35, r: 5.0 }, // Miracle Oasis Fountain Basin
+      { cx: 11,  cz: 98.5, r: 3.1 }, // Global Village Wishing Fountain
       ...amphiColCoords.map(c => ({ cx: c.cx, cz: c.cz, r: 0.72 })),
     ];
 
@@ -2213,6 +2448,13 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
 
       // Middlesex University Dubai Campus Main Building (Portico Courtyard open at z > -63)
       { minX:  56.5, maxX:  75.5, minZ: -73.0, maxZ: -63.0 },
+
+      // Global Village Dubai: Twin Gate Towers + 3 Pavilions (Center Gate & Plaza open!)
+      { minX:   4.1, maxX:   6.9, minZ:  83.1, maxZ:  85.9 },
+      { minX:  15.1, maxX:  17.9, minZ:  83.1, maxZ:  85.9 },
+      { minX:  -4.8, maxX:   0.4, minZ:  93.8, maxZ: 103.2 }, // India Pavilion
+      { minX:   5.2, maxX:  16.8, minZ: 106.2, maxZ: 110.8 }, // Emirates Pavilion
+      { minX:  21.6, maxX:  26.8, minZ:  93.8, maxZ: 103.2 }, // Tokyo Neon Pavilion
     ];
 
     const animate = () => {
@@ -2533,6 +2775,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
 
       // WORLD ANIMATIONS
       wheelGroup.rotation.z += 0.22 * delta;
+      gvWheelGroup.rotation.z -= 0.35 * delta;
       holoRing.rotation.y += 1.4 * delta;
       holoRing.rotation.x = Math.sin(time * 0.9) * 0.25;
       (bkBeacon.material as THREE.MeshBasicMaterial).color.set(Math.sin(time * 5) > 0 ? '#EF4444' : '#1E1B4B');
@@ -2805,6 +3048,27 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
         setNearbyPlayerEmote(nearbyEmote);
       }
 
+      // GLOBAL VILLAGE ARCADE BOOTH PROXIMITY TRACKER
+      let detectedGvZone: MinigameMode | 'hub' | null = null;
+      const dist1p = Math.hypot(playerGroup.position.x - 4.5, playerGroup.position.z - 90.2);
+      const dist2p = Math.hypot(playerGroup.position.x - 11.0, playerGroup.position.z - 90.2);
+      const dist3p = Math.hypot(playerGroup.position.x - 17.5, playerGroup.position.z - 90.2);
+      if (dist1p <= 2.4) detectedGvZone = '1p';
+      else if (dist2p <= 2.4) detectedGvZone = '2p';
+      else if (dist3p <= 2.4) detectedGvZone = '3p';
+      else if (
+        playerGroup.position.x >= -4 &&
+        playerGroup.position.x <= 26 &&
+        playerGroup.position.z >= 84 &&
+        playerGroup.position.z <= 107
+      ) {
+        detectedGvZone = 'hub';
+      }
+      if (detectedGvZone !== lastGvZoneRef.current) {
+        lastGvZoneRef.current = detectedGvZone;
+        setNearGvZone(detectedGvZone);
+      }
+
       // COORDINATE UPDATE (throttled 350ms & 2m delta to eliminate micro-jitter and rerender lag)
       if (now - lastCoordsUpdate > 350) {
         lastCoordsUpdate = now;
@@ -2945,6 +3209,47 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
         </div>
       )}
 
+      {/* Global Village Carnaval Minigames Dock & Live Invite Banner */}
+      {(nearGvZone || pendingMinigameInvite) && !showGlobalVillageModal && (
+        <div className="absolute bottom-20 sm:bottom-24 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5 pointer-events-auto max-w-[95vw]">
+          {pendingMinigameInvite && (
+            <button
+              type="button"
+              onClick={() => handleOpenGlobalVillageArcade(pendingMinigameInvite.gameMode)}
+              className="px-3.5 py-2 bg-[#EC4899] hover:bg-pink-400 text-white border-2 border-[#111827] rounded-full shadow-[3px_3px_0px_#111827] font-display font-black text-xs uppercase animate-bounce flex items-center gap-1.5"
+            >
+              <span>🎡 {pendingMinigameInvite.hostName} invited you to {pendingMinigameInvite.gameMode.toUpperCase()} — JOIN!</span>
+            </button>
+          )}
+          {nearGvZone && (
+            <div className="bg-[#FDFBF7]/95 dark:bg-[#162033]/95 border-2 border-[#111827] dark:border-[#CBD5E1] rounded-2xl shadow-[4px_4px_0px_#111827] p-1.5 flex items-center gap-1.5">
+              <span className="hidden sm:inline px-2 font-display font-black text-[11px] text-[#111827] dark:text-white">
+                🎡 GLOBAL VILLAGE:
+              </span>
+              {(['1p', '2p', '3p'] as const).map(mode => {
+                const activePad = nearGvZone === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => handleOpenGlobalVillageArcade(mode)}
+                    className={`px-3 py-1.5 border-2 border-[#111827] rounded-xl font-display font-black text-xs uppercase transition-transform active:translate-y-0.5 min-h-[40px] ${
+                      mode === '1p'
+                        ? 'bg-[#FBBF24] text-[#111827]'
+                        : mode === '2p'
+                        ? 'bg-[#06B6D4] text-[#111827]'
+                        : 'bg-[#EC4899] text-white'
+                    } ${activePad ? 'ring-2 ring-white scale-105' : ''}`}
+                  >
+                    {mode.toUpperCase()} {mode === '1p' ? '🎯' : mode === '2p' ? '⚡' : '👑'}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Bottom Left: Virtual Touch Joystick on mobile/tablet OR Compact Keyboard Strip on Desktop */}
       {showTouchJoystick ? (
         <div className="absolute bottom-4 left-3 sm:bottom-6 sm:left-4 z-30 pointer-events-auto">
@@ -2989,7 +3294,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
                 <div><kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">Space</kbd> Jump</div>
                 <div><kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">L</kbd> Free-Look</div>
                 <div><kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">T</kbd> Chat · <kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">1-3</kbd> Pose</div>
-                <div><kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">F</kbd> Full · <kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">M</kbd> Map</div>
+                <div><kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">F</kbd> Full · <kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">M</kbd> Map · <kbd className="px-1 py-0.2 bg-white dark:bg-[#0F172A] border border-[#111827] dark:border-[#CBD5E1] rounded font-black">G</kbd> Arcade</div>
               </div>
             </div>
           ) : (
@@ -3033,6 +3338,23 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
         showNpcs={showNpcs}
         onToggleNpcs={setShowNpcs}
         onLocatePlayer={handleLocatePlayer}
+      />
+
+      {/* Global Village 1P / 2P / 3P Carnaval Arcade Modal */}
+      <GlobalVillageArcadeModal
+        isOpen={showGlobalVillageModal}
+        onClose={() => setShowGlobalVillageModal(false)}
+        initialMode={gvInitialMode}
+        localProfile={rpProfile}
+        livePlayers={livePlayers}
+        multiplayerClient={multiplayerClientRef.current}
+        incomingEvent={incomingMinigameEvent}
+        pendingInvite={pendingMinigameInvite}
+        onClearPendingInvite={() => setPendingMinigameInvite(null)}
+        onAwardPoints={handleAwardMinigamePoints}
+        onPlaySfx={kind =>
+          playSoundEffect(kind === 'pearl' ? 'chest' : kind === 'unlock' ? 'teleport' : kind === 'collect' ? 'pickup' : 'boost')
+        }
       />
     </div>
   );
