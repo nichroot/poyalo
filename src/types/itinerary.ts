@@ -30,12 +30,38 @@ export interface ItineraryStop {
   notes?: string;
   travelTimeMinutesToNext?: number;
   transitSpeedKmHToNext?: number;
+  distanceKmToNext?: number;
+  transitModeToNext?: 'walk' | 'transit' | 'car';
+  openTime?: string; // "09:00"
+  closeTime?: string; // "18:00"
+  closedDays?: number[]; // 0=Sunday..6=Saturday
+  entryCost?: number; // Local currency amount (0 = free)
+  currency?: string; // e.g. "JPY", "EUR", "AED"
+  district?: string;
+  dataSource?: 'verified' | 'ai' | 'custom';
 }
 
 export interface ItineraryDay {
   dayNumber: number;
   theme: string;
   stops: ItineraryStop[];
+  dayOfWeek?: number; // 0=Sunday..6=Saturday
+  dateISO?: string; // YYYY-MM-DD
+  totalDistanceKm?: number;
+  estimatedBudgetLocal?: number;
+}
+
+export interface SavedTrip {
+  id: string;
+  city: string;
+  country: string;
+  theme: string;
+  currency: string;
+  startDateISO?: string;
+  days: ItineraryDay[];
+  score: number;
+  dataSource: 'verified' | 'ai' | 'custom';
+  updatedAt: number;
 }
 
 export type FlagSeverity = 'error' | 'warning' | 'info';
@@ -47,7 +73,16 @@ export type FlagType =
   | 'GOLDEN_HOUR_MISSED' 
   | 'PASSPORT_EXPIRY' 
   | 'MEAL_SKIPPED'
-  | 'ENTRY_VISA_ALERT';
+  | 'ENTRY_VISA_ALERT'
+  | 'UNVERIFIED_LOCATION'
+  | 'TIME_OVERLAP';
+
+export interface SuggestedFix {
+  type: 'shift-time' | 'reorder-day' | 'swap-to-golden-hour' | 'remove-overlap';
+  label: string;
+  targetStartTime?: string;
+  targetEndTime?: string;
+}
 
 export interface RealityCheckFlag {
   id: string;
@@ -59,6 +94,7 @@ export interface RealityCheckFlag {
   message: string;
   roastComment: string;
   fixSuggestion: string;
+  suggestedFix?: SuggestedFix;
 }
 
 export interface RealityCheckResult {
@@ -71,6 +107,10 @@ export interface RealityCheckResult {
   sunsetViewpointId?: string;
   isMurphyActive?: boolean;
   activeDisruption?: string;
+  totalDistanceKm?: number;
+  totalTransitMinutes?: number;
+  estimatedDayCostLocal?: number;
+  currency?: string;
 }
 
 export interface PassportCheckInput {

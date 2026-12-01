@@ -2,6 +2,18 @@ import { ItineraryStop, ItineraryDay } from '../types/itinerary';
 import { ComicStory, ComicTone, EraLayer } from '../types/comic';
 import { getComicForCityToneEra } from '../data/mockComics';
 import { CURATED_MYTHS } from '../data/mythData';
+import {
+  findVerifiedCity,
+  matchVerifiedLandmark,
+  VerifiedCityData
+} from '../data/verifiedPlaces';
+import {
+  annotateDayTransit,
+  clusterByProximity,
+  hasValidCoords,
+  haversineKm,
+  optimizeDayRoute
+} from '../engines/itineraryOptimizer';
 
 export interface GeneratedPlanResponse {
   city: string;
@@ -11,6 +23,11 @@ export interface GeneratedPlanResponse {
   totalDays: number;
   days: ItineraryDay[];
   stops: ItineraryStop[];
+  currency?: string;
+  currencySymbol?: string;
+  usdRate?: number;
+  dailyFoodEstimate?: number;
+  dataSource?: 'verified' | 'ai' | 'custom';
 }
 
 export function getGeminiApiKey(): string {
@@ -31,398 +48,210 @@ export function setCustomGeminiApiKey(key: string): void {
   } catch {}
 }
 
-interface KnownCityData {
-  name: string;
-  country: string;
-  lat: number;
-  lng: number;
-  themes: string[];
-  landmarks: { name: string; category: ItineraryStop['category']; isOutdoor: boolean; idealForSunset?: boolean; notes: string }[];
+function parseRequestedDays(norm: string): number {
+  const numMatch = norm.match(/(\d+)\s*day/);
+  if (numMatch) {
+    const n = Number(numMatch[1]);
+    if (n >= 1 && n <= 5) return n;
+  }
+  if (norm.includes("one day")) return 1;
+  if (norm.includes("two day") || norm.includes("weekend")) return 2;
+  if (norm.includes("four day")) return 4;
+  if (norm.includes("five day")) return 5;
+  return 3;
 }
 
-const CITY_DATABASE: Record<string, KnownCityData> = {
-  tokyo: {
-    name: 'Tokyo',
-    country: 'Japan',
-    lat: 35.6762,
-    lng: 139.6503,
-    themes: [
-      'Historic Asakusa & Edo Heritage',
-      'Cyberpunk Shibuya & Pop Culture',
-      'Imperial Gardens & Waterfront Odaiba',
-      'Shinjuku Neon & Golden Gai',
-      'Ueno Cultural & Museum Trail'
-    ],
-    landmarks: [
-      { name: 'Senso-ji Temple & Nakamise-dori', category: 'heritage', isOutdoor: true, notes: 'Tokyo oldest Buddhist temple founded in 645 AD' },
-      { name: 'Tsukiji Outer Market Food Crawl', category: 'food', isOutdoor: true, notes: 'Fresh tamagoyaki, wagyu skewers and sushi' },
-      { name: 'Edo-Tokyo Cultural Museum Grounds', category: 'museum', isOutdoor: false, notes: 'Historical models of old Edo shogunate architecture' },
-      { name: 'Shibuya Sky 360° Sunset Deck', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Panoramic sunset view over Shibuya Scramble' },
-      { name: 'Meiji Jingu Shrine & Forest Walk', category: 'heritage', isOutdoor: true, notes: 'Sacred evergreen forest in the heart of the metropolis' },
-      { name: 'Harajuku Takeshita-dori & Cat Street', category: 'souk', isOutdoor: true, notes: 'Vibrant street fashion, artisan coffee and crepes' },
-      { name: 'National Museum of Western Art', category: 'museum', isOutdoor: false, notes: 'Le Corbusier UNESCO-listed architecture in Ueno' },
-      { name: 'Roppongi Hills Mori Tower Sunset', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Breathtaking view of illuminated Tokyo Tower' },
-      { name: 'Imperial Palace East Gardens', category: 'heritage', isOutdoor: true, notes: 'Historic stone castle ruins and Edo moats' },
-      { name: 'Akihabara Electric Town', category: 'souk', isOutdoor: true, notes: 'Vintage electronics and retro gaming culture' },
-      { name: 'TeamLab Planets Immersive Digital Art', category: 'museum', isOutdoor: false, notes: 'Barefoot walk-through digital light installations' },
-      { name: 'Odaiba Seaside Park & Rainbow Bridge', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Tokyo Bay waterfront breeze and golden sunset' }
-    ]
-  },
-  paris: {
-    name: 'Paris',
-    country: 'France',
-    lat: 48.8566,
-    lng: 2.3522,
-    themes: [
-      'Classical Monuments & Historic Seine',
-      'Bohemian Montmartre & Art Cafés',
-      'Latin Quarter & Luxembourg Gardens',
-      'Royal Marais Mansions & Haute Cuisine',
-      'Grand Boulevards & Trocadéro Sunset'
-    ],
-    landmarks: [
-      { name: 'Sainte-Chapelle & Île de la Cité', category: 'heritage', isOutdoor: false, notes: '13th-century radiant Gothic stained glass windows' },
-      { name: 'Marché des Enfants Rouges Food Market', category: 'food', isOutdoor: true, notes: 'Paris oldest covered food market dating back to 1615' },
-      { name: 'Musée d’Orsay Impressionist Masterpieces', category: 'museum', isOutdoor: false, notes: 'Monet, Van Gogh and Degas in a grand railway station' },
-      { name: 'Montmartre Sacré-Cœur Sunset Steps', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Overlooking the entire sea of Parisian zinc roofs' },
-      { name: 'Louvre Courtyard & Tuileries Garden', category: 'heritage', isOutdoor: true, notes: 'Pei glass pyramid and royal palace promenade' },
-      { name: 'Saint-Germain-des-Prés Historic Cafés', category: 'food', isOutdoor: true, notes: 'Sartre and Simone de Beauvoir legendary writing haunts' },
-      { name: 'Musée Rodin Sculpture Gardens', category: 'museum', isOutdoor: true, notes: 'The Thinker sculpture surrounded by rose gardens' },
-      { name: 'Trocadéro Terrace Sunset over Eiffel Tower', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Golden hour vantage point with hourly light sparkles' }
-    ]
-  },
-  rome: {
-    name: 'Rome',
-    country: 'Italy',
-    lat: 41.9028,
-    lng: 12.4964,
-    themes: [
-      'Imperial Antiquities & Roman Forum',
-      'Baroque Fountains & Historic Piazzas',
-      'Vatican Splendors & Trastevere',
-      'Appian Way & Catacombs',
-      'Capitoline Hills & Sunset Over Tiber'
-    ],
-    landmarks: [
-      { name: 'Colosseum & Roman Forum Sacred Way', category: 'heritage', isOutdoor: true, notes: 'Center of the Roman Empire and gladiatorial arena' },
-      { name: 'Campo de’ Fiori Artisan Market', category: 'food', isOutdoor: true, notes: 'Fresh Roman produce, cheeses and Roman pizza al taglio' },
-      { name: 'Pantheon & Caravaggio in San Luigi', category: 'heritage', isOutdoor: false, notes: '2,000-year-old unreinforced concrete dome' },
-      { name: 'Pincio Terrace Sunset over Piazza del Popolo', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Classic sunset vista looking towards St. Peter’s dome' },
-      { name: 'Vatican Museums & Sistine Chapel', category: 'museum', isOutdoor: false, notes: 'Michelangelo ceiling frescoes and Raphael rooms' },
-      { name: 'Trastevere Cobblestone Walk & Osterias', category: 'food', isOutdoor: true, notes: 'Authentic cacio e pepe and carbonara in historic alleyways' },
-      { name: 'Castel Sant’Angelo Fortress & Bridge', category: 'heritage', isOutdoor: true, notes: 'Hadrian mausoleum overlooking the Tiber River' },
-      { name: 'Gianicolo Hill Sunset Panorama', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Highest viewpoint overlooking all seven hills of Rome' }
-    ]
-  },
-  dubai: {
-    name: 'Dubai',
-    country: 'United Arab Emirates',
-    lat: 25.2048,
-    lng: 55.2708,
-    themes: [
-      'Al Fahidi Heritage & Creek Lore',
-      'Modern Skyline & Architectural Wonders',
-      'Desert Dunes & Bedouin Traditions',
-      'Marina Promenade & Bluewaters Island',
-      'Souk Gold & Spice Trade Route'
-    ],
-    landmarks: [
-      { name: 'Al Fahidi Historic District & Wind Towers', category: 'heritage', isOutdoor: true, notes: '19th-century Barajeel passive cooling architecture' },
-      { name: 'Spice & Gold Souks Deira', category: 'souk', isOutdoor: true, notes: 'Saffron, frankincense, cardamom and traditional jewelry' },
-      { name: 'Dubai Coffee Museum & Cultural Majlis', category: 'museum', isOutdoor: false, notes: 'Traditional Arabic Gahwa roasting and hospitality history' },
-      { name: 'Dubai Creek Traditional Abra Sunset Cruise', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Golden hour crossing between Deira and Bur Dubai' },
-      { name: 'Museum of the Future Interactive Galleries', category: 'museum', isOutdoor: false, notes: 'Torus architectural masterpiece with Arabic calligraphy' },
-      { name: 'Dubai Mall & Downtown Boulevard', category: 'souk', isOutdoor: true, notes: 'Grand atrium with Olympic ice rink and heritage souk' },
-      { name: 'Dubai Frame Sky Glass Walkway', category: 'viewpoint', isOutdoor: false, notes: '150-meter bridge bridging Old Dubai and New Dubai' },
-      { name: 'Burj Khalifa At The Top Sunset Deck', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'World highest outdoor observation deck on Level 124' }
-    ]
-  },
-  kozhikode: {
-    name: 'Kozhikode',
-    country: 'India (Malabar Coast)',
-    lat: 11.2588,
-    lng: 75.7804,
-    themes: [
-      'Beypore Uru Maritime Shipyards',
-      'Sweetmeat Street & Culinary Heritage',
-      'Historic Malabar Beach & Sea Pier',
-      'Kappad Historic Landing Point',
-      'Chaliyar River & Timber Heritage'
-    ],
-    landmarks: [
-      { name: 'Beypore Uru Dhow Shipyards', category: 'heritage', isOutdoor: true, notes: '1,500-year-old tradition of hand-crafting 400-ton teak ships' },
-      { name: 'Valiyangadi (Big Bazaar) Spice Warehouses', category: 'souk', isOutdoor: true, notes: 'Historic maritime trading warehouses for Malabar black pepper' },
-      { name: 'SM Street (Sweetmeat Street) Halwa Tasting', category: 'food', isOutdoor: true, notes: 'Tasting authentic black wheat halwa and banana chips' },
-      { name: 'Kozhikode Beach Sunset & Heritage Pier', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Historic sea bridge ruins with Malabar sea breeze' }
-    ]
-  },
-  amsterdam: {
-    name: 'Amsterdam',
-    country: 'Netherlands',
-    lat: 52.3676,
-    lng: 4.9041,
-    themes: ['Canal Ring Heritage & Jordaan', 'Museumplein Dutch Masters & Vondelpark', 'Historic Dam & Maritime Quarter', 'De Pijp Bohemian Markets & Brown Cafes'],
-    landmarks: [
-      { name: 'Anne Frank House & Prinsengracht', category: 'heritage', isOutdoor: false, notes: 'Preserved secret annex and wartime historical museum' },
-      { name: 'Rijksmuseum Dutch Masters Gallery', category: 'museum', isOutdoor: false, notes: 'Rembrandt Night Watch and Vermeer masterpieces' },
-      { name: 'Vondelpark Rose Garden & Historic Pavilions', category: 'heritage', isOutdoor: true, notes: 'Expansive 19th-century public park with cycling avenues' },
-      { name: "A'DAM Lookout 360° Sky Sunset Deck", category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Panoramic rooftop view overlooking the historic port and canals' },
-      { name: 'Van Gogh Museum Gallery', category: 'museum', isOutdoor: false, notes: 'World largest collection of Vincent van Gogh paintings' },
-      { name: 'Albert Cuyp Market Street Food Crawl', category: 'food', isOutdoor: true, notes: 'Fresh warm Dutch stroopwafels, cheeses and pickled herring' },
-      { name: 'Dam Square & Royal Palace Amsterdam', category: 'heritage', isOutdoor: true, notes: 'Historic heart of the city and 17th-century town hall' }
-    ]
-  },
-  london: {
-    name: 'London',
-    country: 'United Kingdom',
-    lat: 51.5074,
-    lng: -0.1278,
-    themes: ['Royal Westminster & Thames Embankment', 'Historic City & Tower Fortress', 'Bloomsbury Intellectuals & British Museum', 'South Bank & Greenwich Maritime'],
-    landmarks: [
-      { name: 'Tower of London & White Tower Armoury', category: 'heritage', isOutdoor: true, notes: 'Nearly 1,000-year-old royal fortress housing the Crown Jewels' },
-      { name: 'Borough Market Artisan Food Halls', category: 'food', isOutdoor: true, notes: 'Oldest food market in London dating back to 1014' },
-      { name: 'British Museum Parthenon Sculptures', category: 'museum', isOutdoor: false, notes: 'World history and antiquity with the Norman Foster glass Great Court' },
-      { name: 'Sky Garden 360° Sunset Panorama', category: 'viewpoint', isOutdoor: false, idealForSunset: true, notes: 'Enclosed public gardens on 35th floor with sunset views over Thames' },
-      { name: 'Westminster Abbey & Big Ben Walk', category: 'heritage', isOutdoor: true, notes: 'Coronation site of British monarchs since 1066' },
-      { name: 'Covent Garden Piazza & Street Theatre', category: 'souk', isOutdoor: true, notes: 'Historic market building with street performers and boutique crafts' }
-    ]
-  },
-  newyork: {
-    name: 'New York',
-    country: 'United States',
-    lat: 40.7128,
-    lng: -74.0060,
-    themes: ['Manhattan Skyline & Central Park', 'Midtown Art & Broadway Lore', 'Lower Manhattan & Harbor Gateway', 'Greenwich Village & High Line'],
-    landmarks: [
-      { name: 'Metropolitan Museum of Art (The Met)', category: 'museum', isOutdoor: false, notes: '5,000 years of global art on Fifth Avenue' },
-      { name: 'Central Park Bow Bridge & Bethesda Terrace', category: 'heritage', isOutdoor: true, notes: 'Olmsted and Vaux historic urban masterpiece' },
-      { name: 'High Line Elevated Rail Park', category: 'viewpoint', isOutdoor: true, notes: 'Repurposed freight rail line through Chelsea art district' },
-      { name: 'Top of the Rock Sunset Observation Deck', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Classic sunset vista with Empire State Building centered' },
-      { name: 'Chelsea Market & Meatpacking Food Crawl', category: 'food', isOutdoor: false, notes: 'Historic Nabisco factory converted into culinary market' }
-    ]
-  },
-  barcelona: {
-    name: 'Barcelona',
-    country: 'Spain',
-    lat: 41.3879,
-    lng: 2.1699,
-    themes: ['Gaudí Modernisme Masterpieces', 'Gothic Quarter & Born Roman Roots', 'Montjuïc Hills & Port Vell', 'Park Güell & Gràcia Bohemian'],
-    landmarks: [
-      { name: 'Basílica de la Sagrada Família', category: 'heritage', isOutdoor: false, notes: 'Gaudí unfinished architectural masterpiece consecrated by Pope Benedict' },
-      { name: 'Mercat de la Boqueria Tapas Crawl', category: 'food', isOutdoor: true, notes: 'Iconic market on La Rambla serving jamón ibérico and seafood' },
-      { name: 'Park Güell Mosaic Serpentine Bench', category: 'viewpoint', isOutdoor: true, notes: 'Panoramic overlook across Barcelona towards the Mediterranean' },
-      { name: 'Bunkers del Carmel Sunset 360°', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Civil war anti-aircraft bunkers with the best panorama in the city' },
-      { name: 'Picasso Museum in El Born Palaces', category: 'museum', isOutdoor: false, notes: 'Formative works of Pablo Picasso in 5 medieval stone palaces' }
-    ]
-  },
-  bangkok: {
-    name: 'Bangkok',
-    country: 'Thailand',
-    lat: 13.7563,
-    lng: 100.5018,
-    themes: ['Royal Temples & Chao Phraya River', 'Street Food Capitals & Night Markets', 'Old City Rattanakosin & Canals', 'Modern Skyline & Floating Markets'],
-    landmarks: [
-      { name: 'Grand Palace & Temple of the Emerald Buddha', category: 'heritage', isOutdoor: true, notes: 'Sacred 18th-century royal complex with dazzling golden spires' },
-      { name: 'Wat Pho Giant Reclining Buddha', category: 'heritage', isOutdoor: false, notes: '46-meter gilded Buddha and birthplace of traditional Thai massage' },
-      { name: 'Yaowarat Chinatown Street Food Crawl', category: 'food', isOutdoor: true, notes: 'World-famous stir-fried crab curry, crispy pork, and mango sticky rice' },
-      { name: 'Wat Arun Temple of Dawn Sunset', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Iconic porcelain-encrusted prang glowing over the river at dusk' },
-      { name: 'Chatuchak Weekend Artisan Market', category: 'souk', isOutdoor: true, notes: 'Over 15,000 stalls of vintage textiles, silks, and regional spices' },
-      { name: 'Jim Thompson House & Silk Museum', category: 'museum', isOutdoor: false, notes: 'Traditional teak compound housing historic Southeast Asian antiquities' }
-    ]
-  },
-  singapore: {
-    name: 'Singapore',
-    country: 'Singapore',
-    lat: 1.3521,
-    lng: 103.8198,
-    themes: ['Supertrees & Futuristic Botanical Gardens', 'Chinatown & Kampong Glam Heritage', 'Hawker Culinary Culture & Marina Bay', 'Colonial Civic District & Riverfront'],
-    landmarks: [
-      { name: 'Gardens by the Bay & Flower Dome', category: 'heritage', isOutdoor: false, notes: 'Futuristic conservatories and towering vertical plant gardens' },
-      { name: 'Chinatown Heritage Centre & Buddha Tooth Relic', category: 'heritage', isOutdoor: true, notes: 'Rich Peranakan history and four-story Tang-style temple' },
-      { name: 'Lau Pa Sat Hawker Center & Satay Street', category: 'food', isOutdoor: true, notes: 'Victorian cast-iron pavilion serving Hainanese chicken rice and charcoal satay' },
-      { name: 'Marina Bay Sands SkyPark Observation Deck', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Panoramic sunset view over Marina Bay, Singapore Strait, and city skyline' },
-      { name: 'National Gallery Singapore', category: 'museum', isOutdoor: false, notes: 'Historic City Hall and Supreme Court housing Southeast Asian modern art' }
-    ]
-  },
-  istanbul: {
-    name: 'Istanbul',
-    country: 'Türkiye',
-    lat: 41.0082,
-    lng: 28.9784,
-    themes: ['Byzantine & Ottoman Imperial Wonders', 'Bosphorus Maritime Crossing & Kadıköy', 'Grand Bazaar & Historic Spice Route', 'Galata Bohemian Alleys & Karaköy'],
-    landmarks: [
-      { name: 'Hagia Sophia Grand Mosque', category: 'heritage', isOutdoor: false, notes: 'Sixth-century Byzantine cathedral with soaring dome and golden mosaics' },
-      { name: 'Topkapi Palace & Imperial Harem', category: 'museum', isOutdoor: true, notes: 'Ottoman sultans’ royal residence overlooking the Golden Horn' },
-      { name: 'Grand Bazaar & Egyptian Spice Market', category: 'souk', isOutdoor: false, notes: '4,000 historic vaulted shops with Turkish delights, carpets, and ceramics' },
-      { name: 'Galata Tower 360° Sunset Panorama', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Medieval Genoese stone tower catching golden light over historic peninsula' },
-      { name: 'Basilica Cistern Subterranean Sanctuary', category: 'heritage', isOutdoor: false, notes: 'Ancient underground Roman water reservoir with 336 marble columns' }
-    ]
-  },
-  cairo: {
-    name: 'Cairo',
-    country: 'Egypt',
-    lat: 30.0444,
-    lng: 31.2357,
-    themes: ['Giza Necropolis & Ancient Pharaohs', 'Islamic Cairo & Historic Minarets', 'Grand Egyptian Museum & Nile Breezes', 'Coptic Enclave & Khan el-Khalili'],
-    landmarks: [
-      { name: 'Great Pyramids of Giza & Sphinx', category: 'heritage', isOutdoor: true, notes: 'The only surviving wonder of the ancient world' },
-      { name: 'Grand Egyptian Museum (GEM)', category: 'museum', isOutdoor: false, notes: 'State-of-the-art museum housing the full Tutankhamun collection' },
-      { name: 'Khan el-Khalili Medieval Bazaar', category: 'souk', isOutdoor: true, notes: '14th-century labyrinth of brass lanterns, copper goods, and spice merchants' },
-      { name: 'Mokattam Mountain Sunset Over Cairo', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Panoramic sunset with minarets and pyramids silhouetted in the distance' }
-    ]
-  },
-  kyoto: {
-    name: 'Kyoto',
-    country: 'Japan',
-    lat: 35.0116,
-    lng: 135.7681,
-    themes: ['Zen Temples & Torii Forest Trails', 'Gion Geisha Heritage & Tea Houses', 'Arashiyama Bamboo Grove & Rivers', 'Imperial Palaces & Kaiseki Culture'],
-    landmarks: [
-      { name: 'Fushimi Inari-taisha 10,000 Torii Gates', category: 'heritage', isOutdoor: true, notes: 'Iconic vermilion shrine path winding through sacred Mount Inari forest' },
-      { name: 'Kinkaku-ji (Golden Pavilion)', category: 'heritage', isOutdoor: true, notes: 'Zen Buddhist temple covered in pure gold leaf reflecting over Mirror Pond' },
-      { name: 'Nishiki Market 400-Year Food Street', category: 'food', isOutdoor: false, notes: 'Kyoto kitchen: fresh yuba, grilled octopus skewers, and matcha dango' },
-      { name: 'Kiyomizu-dera Wooden Stage Sunset', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Ancient temple veranda built without nails overlooking Kyoto valley' },
-      { name: 'Arashiyama Bamboo Grove Walk', category: 'heritage', isOutdoor: true, notes: 'Soaring emerald bamboo stems rustling in the mountain breeze' }
-    ]
-  },
-  venice: {
-    name: 'Venice',
-    country: 'Italy',
-    lat: 45.4408,
-    lng: 12.3155,
-    themes: ['Grand Canal & Venetian Palazzi', 'St. Mark Square & Doge Antiquities', 'Rialto Bridges & Cicchetti Taverns', 'Lagoon Islands Murano & Burano'],
-    landmarks: [
-      { name: 'St. Mark’s Basilica & Campanile', category: 'heritage', isOutdoor: false, notes: 'Byzantine domes and dazzling gold-ground mosaics' },
-      { name: 'Doge’s Palace & Bridge of Sighs', category: 'museum', isOutdoor: false, notes: 'Gothic seat of the Venetian Republic and historic prisons' },
-      { name: 'Rialto Market & Traditional Cicchetti Crawl', category: 'food', isOutdoor: true, notes: 'Centuries-old lagoon seafood market and cozy neighborhood bàcari' },
-      { name: 'Grand Canal Accademia Bridge Sunset', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Classic postcard golden-hour vista towards Santa Maria della Salute' }
-    ]
-  },
-  berlin: {
-    name: 'Berlin',
-    country: 'Germany',
-    lat: 52.5200,
-    lng: 13.4050,
-    themes: ['Cold War Lore & Reunified Icons', 'Museum Island Prussian Treasures', 'Kreuzberg Street Art & Food Markets', 'Tiergarten & Spree Riverfront'],
-    landmarks: [
-      { name: 'Brandenburg Gate & Pariser Platz', category: 'heritage', isOutdoor: true, notes: '18th-century neoclassical monument and symbol of German reunification' },
-      { name: 'Museum Island & Pergamon Panorama', category: 'museum', isOutdoor: false, notes: 'UNESCO heritage island complex with Prussian antiquities' },
-      { name: 'Markthalle Neun Street Food Thursday', category: 'food', isOutdoor: false, notes: 'Historic 19th-century market hall in Kreuzberg serving artisan regional bites' },
-      { name: 'Reichstag Glass Dome Sunset Vista', category: 'viewpoint', isOutdoor: false, idealForSunset: true, notes: 'Norman Foster spiraling glass dome overlooking the parliamentary quarter' }
-    ]
-  },
-  sydney: {
-    name: 'Sydney',
-    country: 'Australia',
-    lat: -33.8688,
-    lng: 151.2093,
-    themes: ['Sydney Harbour & Architectural Icons', 'The Rocks Historic Convict Quarters', 'Bondi Coastal Walks & Ocean Beaches', 'Barangaroo & Darling Harbour'],
-    landmarks: [
-      { name: 'Sydney Opera House & Forecourt Walk', category: 'heritage', isOutdoor: true, notes: 'Jørn Utzon UNESCO masterpiece with sail-like roof shells' },
-      { name: 'The Rocks Historic Convict Market', category: 'souk', isOutdoor: true, notes: 'Oldest colonial cobblestone streets, artisan crafts, and historic pubs' },
-      { name: 'Sydney Fish Market Oyster Tasting', category: 'food', isOutdoor: true, notes: 'Third largest fish market in the world with freshly shucked oysters' },
-      { name: 'Sydney Harbour Bridge Pylon Sunset Lookout', category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Panoramic golden hour sunset over Sydney Harbour and Opera House' }
-    ]
-  }
-};
+function buildCustomFallbackCity(userPrompt: string): { name: string } {
+  const words = userPrompt.split(/[\s,]+/);
+  const stopWords = [
+    "a", "the", "in", "at", "to", "for", "and", "with", "plan", "trip",
+    "tour", "visit", "days", "day", "weekend", "explore", "vacation",
+    "holiday", "itinerary", "travel"
+  ];
+  const candidates = words.filter((w) => w.length > 2 && !stopWords.includes(w.toLowerCase()));
+  const guessedName = candidates[0]
+    ? candidates[0].charAt(0).toUpperCase() + candidates[0].slice(1).toLowerCase()
+    : "Custom Destination";
+  return { name: guessedName };
+}
+
+export function validateAndEnrichPlan(
+  raw: GeneratedPlanResponse,
+  cityMatch?: VerifiedCityData | null
+): GeneratedPlanResponse {
+  const matchedCity = cityMatch ?? findVerifiedCity(raw.city || raw.cityName || "");
+  const currency = raw.currency || matchedCity?.currency || "USD";
+  const currencySymbol = raw.currencySymbol || matchedCity?.currencySymbol || "$";
+
+  const enrichedDays: ItineraryDay[] = (raw.days || []).map((day, dIdx) => {
+    const mappedStops: ItineraryStop[] = (day.stops || []).map((stop, sIdx) => {
+      const lm = matchedCity ? matchVerifiedLandmark(matchedCity, stop.name) : null;
+      if (lm) {
+        return {
+          ...stop,
+          category: lm.category,
+          lat: lm.lat,
+          lng: lm.lng,
+          district: lm.district,
+          openTime: lm.openTime,
+          closeTime: lm.closeTime,
+          closedDays: lm.closedDays,
+          durationMinutes: stop.durationMinutes || lm.durationMinutes,
+          entryCost: typeof stop.entryCost === "number" ? stop.entryCost : lm.entryCost,
+          currency: matchedCity!.currency,
+          isOutdoor: lm.isOutdoor,
+          idealForSunset: Boolean(lm.idealForSunset ?? stop.idealForSunset),
+          notes: stop.notes || lm.notes,
+          dataSource: "verified"
+        };
+      }
+
+      const cityLat = matchedCity?.lat;
+      const cityLng = matchedCity?.lng;
+      const coordsValid =
+        hasValidCoords(stop.lat, stop.lng) &&
+        (!matchedCity ||
+          !hasValidCoords(cityLat, cityLng) ||
+          haversineKm(stop.lat, stop.lng, cityLat!, cityLng!) <= 60);
+
+      return {
+        ...stop,
+        id: stop.id || `stop-${dIdx + 1}-${Date.now()}-${sIdx}`,
+        lat: coordsValid ? stop.lat : 0,
+        lng: coordsValid ? stop.lng : 0,
+        currency,
+        dataSource: coordsValid && stop.dataSource !== "custom" ? (raw.dataSource || "ai") : "custom"
+      };
+    });
+
+    const annotated = annotateDayTransit(mappedStops);
+    return {
+      ...day,
+      stops: annotated.stops,
+      totalDistanceKm: annotated.totalDistanceKm
+    };
+  });
+
+  const hasVerified = enrichedDays.some((d) => d.stops.some((s) => s.dataSource === "verified"));
+  const dataSource: GeneratedPlanResponse["dataSource"] =
+    raw.dataSource || (hasVerified ? "verified" : "custom");
+
+  return {
+    ...raw,
+    city: matchedCity?.name || raw.city || "Custom Destination",
+    cityName: matchedCity?.name || raw.cityName || raw.city || "Custom Destination",
+    country: matchedCity?.country || raw.country || "Worldwide",
+    currency,
+    currencySymbol,
+    usdRate: raw.usdRate ?? matchedCity?.usdRate ?? 1,
+    dailyFoodEstimate: raw.dailyFoodEstimate ?? matchedCity?.dailyFoodEstimate ?? 30,
+    dataSource,
+    days: enrichedDays,
+    stops: enrichedDays[0]?.stops || []
+  };
+}
 
 export function generateDeterministicPlan(userPrompt: string): GeneratedPlanResponse {
   const norm = userPrompt.toLowerCase();
+  const daysCount = parseRequestedDays(norm);
+  const matchedCity = findVerifiedCity(userPrompt);
 
-  // 1. Detect city
-  let cityKey = Object.keys(CITY_DATABASE).find(k => norm.includes(k));
-  let cityInfo: KnownCityData;
+  if (matchedCity) {
+    const clusters = clusterByProximity(matchedCity.landmarks, daysCount);
+    const days: ItineraryDay[] = clusters.map((cluster, dIdx) => {
+      const rawStops: ItineraryStop[] = cluster.map((lm, idx) => ({
+        id: `stop-${dIdx + 1}-${Date.now()}-${idx}`,
+        poiId: `poi-${lm.name.toLowerCase().replace(/[^a-z0-9]/g, "-")}`,
+        name: lm.name,
+        category: lm.category,
+        startTime: "09:30",
+        endTime: "11:00",
+        durationMinutes: lm.durationMinutes,
+        lat: lm.lat,
+        lng: lm.lng,
+        district: lm.district,
+        openTime: lm.openTime,
+        closeTime: lm.closeTime,
+        closedDays: lm.closedDays,
+        entryCost: lm.entryCost,
+        currency: matchedCity.currency,
+        isOutdoor: lm.isOutdoor,
+        idealForSunset: Boolean(lm.idealForSunset),
+        notes: lm.notes,
+        dataSource: "verified"
+      }));
 
-  if (cityKey && CITY_DATABASE[cityKey]) {
-    cityInfo = CITY_DATABASE[cityKey];
-  } else {
-    // Extract guessed city name from prompt
-    const words = userPrompt.split(/[\s,]+/);
-    const stopWords = ['a', 'the', 'in', 'at', 'to', 'for', 'and', 'with', 'plan', 'trip', 'tour', 'visit', 'days', 'day', 'weekend', 'explore', 'vacation', 'holiday', 'itinerary', 'travel'];
-    const candidates = words.filter(w => w.length > 2 && !stopWords.includes(w.toLowerCase()));
-    const guessedName = candidates[0] ? candidates[0].charAt(0).toUpperCase() + candidates[0].slice(1).toLowerCase() : 'Global Destination';
+      const optimized = optimizeDayRoute(rawStops, "09:30");
+      return {
+        dayNumber: dIdx + 1,
+        theme: matchedCity.themes[dIdx % matchedCity.themes.length] || `Day ${dIdx + 1} Discovery`,
+        stops: optimized.stops,
+        totalDistanceKm: optimized.totalDistanceKm
+      };
+    });
 
-    cityInfo = {
-      name: guessedName,
-      country: 'Worldwide',
-      lat: 40.0,
-      lng: 10.0,
-      themes: [
-        `${guessedName} Historic Core & Heritage Trail`,
-        `${guessedName} Artisan Quarter & Local Flavors`,
-        `${guessedName} Modern Arts & Scenic Heights`,
-        `${guessedName} Coastal Promenade & Garden Walk`,
-        `${guessedName} Hidden Alleys & Farewell Vista`
-      ],
-      landmarks: [
-        { name: `${guessedName} Old Town & Citadel Gate`, category: 'heritage', isOutdoor: true, notes: 'Ancient preserved architecture and cobblestone lanes' },
-        { name: `${guessedName} Central Artisan & Spice Market`, category: 'souk', isOutdoor: true, notes: 'Bustling local vendors, crafts, and street delicacies' },
-        { name: `${guessedName} National Cultural Museum`, category: 'museum', isOutdoor: false, notes: 'Historical masterpieces and archaeological artifacts' },
-        { name: `${guessedName} Panoramic Skyline Lookout`, category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Spectacular golden-hour sunset over the city rooftops' },
-        { name: `${guessedName} Botanical Royal Gardens`, category: 'heritage', isOutdoor: true, notes: 'Historic pavilions and peaceful tree-lined paths' },
-        { name: `${guessedName} Riverside Promenade & Cafés`, category: 'food', isOutdoor: true, notes: 'Authentic regional lunch dishes and local drinks' },
-        { name: `${guessedName} Contemporary Gallery Quarter`, category: 'museum', isOutdoor: false, notes: 'Interactive modern art and design installations' },
-        { name: `${guessedName} Hilltop Sanctuary Sunset`, category: 'viewpoint', isOutdoor: true, idealForSunset: true, notes: 'Elevated viewpoint catching the twilight city lights' }
-      ]
+    return {
+      city: matchedCity.name,
+      cityName: matchedCity.name,
+      country: matchedCity.country,
+      theme: `${matchedCity.name} Verified Exploration Trail`,
+      totalDays: days.length,
+      days,
+      stops: days[0]?.stops || [],
+      currency: matchedCity.currency,
+      currencySymbol: matchedCity.currencySymbol,
+      usdRate: matchedCity.usdRate,
+      dailyFoodEstimate: matchedCity.dailyFoodEstimate,
+      dataSource: "verified"
     };
   }
 
-  // 2. Detect duration
-  let daysCount = 3;
-  if (norm.includes('1 day') || norm.includes('one day')) daysCount = 1;
-  else if (norm.includes('2 day') || norm.includes('two day') || norm.includes('weekend')) daysCount = 2;
-  else if (norm.includes('4 day') || norm.includes('four day')) daysCount = 4;
-  else if (norm.includes('5 day') || norm.includes('five day')) daysCount = 5;
+  // Unlisted city while offline: clearly mark as unverified custom template
+  const { name: guessedName } = buildCustomFallbackCity(userPrompt);
+  const templateSlots: { name: string; category: ItineraryStop["category"]; isOutdoor: boolean; idealForSunset?: boolean; durationMinutes: number; notes: string }[] = [
+    { name: `${guessedName} Historic Core (Verify Local Landmark)`, category: "heritage", isOutdoor: true, durationMinutes: 90, notes: "Unverified offline template — replace with a local landmark when online." },
+    { name: `${guessedName} Local Market & Street Food`, category: "food", isOutdoor: true, durationMinutes: 75, notes: "Unverified offline template — verify market days & opening hours locally." },
+    { name: `${guessedName} City Museum / Cultural Center`, category: "museum", isOutdoor: false, durationMinutes: 90, notes: "Unverified offline template — check local closure days (often Mondays)." },
+    { name: `${guessedName} Sunset Overlook`, category: "viewpoint", isOutdoor: true, idealForSunset: true, durationMinutes: 75, notes: "Unverified offline template — verify exact viewpoint pin." }
+  ];
 
-  // 3. Build days
-  const days: ItineraryDay[] = [];
-  const landmarks = cityInfo.landmarks;
-
-  for (let d = 0; d < daysCount; d++) {
-    const dayLandmarks = [
-      landmarks[(d * 4) % landmarks.length],
-      landmarks[(d * 4 + 1) % landmarks.length],
-      landmarks[(d * 4 + 2) % landmarks.length],
-      landmarks[(d * 4 + 3) % landmarks.length]
-    ];
-
-    const times = [
-      { start: '09:30', end: '11:00', dur: 90 },
-      { start: '11:30', end: '13:00', dur: 90 },
-      { start: '14:30', end: '16:30', dur: 120 },
-      { start: '17:30', end: '19:15', dur: 105 }
-    ];
-
-    const stops: ItineraryStop[] = dayLandmarks.map((lm, idx) => ({
+  const days: ItineraryDay[] = Array.from({ length: daysCount }, (_, d) => {
+    const stops: ItineraryStop[] = templateSlots.map((slot, idx) => ({
       id: `stop-${d + 1}-${Date.now()}-${idx}`,
-      poiId: `poi-${lm.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`,
-      name: lm.name,
-      category: lm.category,
-      startTime: times[idx].start,
-      endTime: times[idx].end,
-      durationMinutes: times[idx].dur,
-      lat: Number((cityInfo.lat + (idx * 0.008) - 0.012).toFixed(4)),
-      lng: Number((cityInfo.lng + (idx * 0.008) - 0.012).toFixed(4)),
-      isOutdoor: lm.isOutdoor,
-      idealForSunset: Boolean(lm.idealForSunset),
-      notes: lm.notes
+      poiId: `poi-custom-${d + 1}-${idx}`,
+      name: d === 0 ? slot.name : `${slot.name} (Day ${d + 1})`,
+      category: slot.category,
+      startTime: ["09:30", "11:30", "14:30", "17:15"][idx],
+      endTime: ["11:00", "12:45", "16:00", "18:30"][idx],
+      durationMinutes: slot.durationMinutes,
+      lat: 0,
+      lng: 0,
+      isOutdoor: slot.isOutdoor,
+      idealForSunset: Boolean(slot.idealForSunset),
+      notes: slot.notes,
+      currency: "USD",
+      dataSource: "custom"
     }));
-
-    days.push({
+    return {
       dayNumber: d + 1,
-      theme: cityInfo.themes[d % cityInfo.themes.length] || `Day ${d + 1} Discovery`,
+      theme: `Day ${d + 1} ${guessedName} Outline (Offline Template)`,
       stops
-    });
-  }
+    };
+  });
 
   return {
-    city: cityInfo.name,
-    cityName: cityInfo.name,
-    country: cityInfo.country,
-    theme: `${cityInfo.name} Cultural & Heritage Trail`,
+    city: guessedName,
+    cityName: guessedName,
+    country: "Worldwide",
+    theme: `${guessedName} Draft Itinerary (Unverified Offline)`,
     totalDays: daysCount,
     days,
-    stops: days[0]?.stops || []
+    stops: days[0]?.stops || [],
+    currency: "USD",
+    currencySymbol: "$",
+    usdRate: 1,
+    dailyFoodEstimate: 30,
+    dataSource: "custom"
   };
 }
 
@@ -465,15 +294,16 @@ export async function generateAIPlan(userPrompt: string): Promise<GeneratedPlanR
               }
             ];
 
-        return {
+        return validateAndEnrichPlan({
           city: data.city || data.cityName || 'Custom Destination',
           cityName: data.city || data.cityName || 'Custom Destination',
           country: data.country || 'Worldwide',
           theme: data.theme || 'Curated Exploration Trail',
           totalDays: totalDays,
           days: normalizedDays,
-          stops: normalizedDays[0]?.stops || []
-        };
+          stops: normalizedDays[0]?.stops || [],
+          dataSource: 'ai'
+        });
       }
     }
   } catch {
@@ -576,15 +406,16 @@ Return ONLY a valid JSON object matching this schema:
             }))
           : [];
 
-        return {
+        return validateAndEnrichPlan({
           city: parsedJson.city || parsedJson.cityName || 'Custom Destination',
           cityName: parsedJson.city || parsedJson.cityName || 'Custom Destination',
           country: parsedJson.country || 'Worldwide',
           theme: parsedJson.theme || 'Curated Exploration Trail',
           totalDays: totalDays,
           days: normalizedDays,
-          stops: normalizedDays[0]?.stops || []
-        };
+          stops: normalizedDays[0]?.stops || [],
+          dataSource: 'ai'
+        });
       }
     } catch {
       // Gracefully fall through

@@ -11,6 +11,8 @@ import { MythPointerView } from './components/myth/MythPointerView';
 import { WelcomeOnboardingModal } from './components/onboarding/WelcomeOnboardingModal';
 import { AirplaneEasterEgg } from './components/common/AirplaneEasterEgg';
 import { ApiKeyModal } from './components/common/ApiKeyModal';
+import { decodeTripFromUrlParam } from './services/tripShareService';
+import { SavedTrip } from './types/itinerary';
 
 const tabToHash: Record<ActiveTab, string> = {
   planner: 'planner',
@@ -42,11 +44,19 @@ const tabTitles: Record<ActiveTab, string> = {
 };
 
 export const App: React.FC = () => {
+  const [sharedTrip, setSharedTrip] = useState<SavedTrip | null>(() => {
+    if (typeof window !== 'undefined') {
+      const param = new URLSearchParams(window.location.search).get('trip');
+      if (param) return decodeTripFromUrlParam(param);
+    }
+    return null;
+  });
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
     if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('trip')) return 'planner';
       const parsed = hashToTab(window.location.hash);
       if (parsed) return parsed;
-      const params = new URLSearchParams(window.location.search);
       if (params.get('room')) return 'game';
     }
     return 'planner';
@@ -251,6 +261,13 @@ export const App: React.FC = () => {
         {activeTab === 'planner' && (
           <ItineraryPlanner 
             activeCity={currentCity}
+            sharedTrip={sharedTrip}
+            onClearSharedTrip={() => {
+              setSharedTrip(null);
+              if (typeof window !== 'undefined' && window.location.search.includes('trip=')) {
+                window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+              }
+            }}
             onOpenMyths={handleOpenMythsForCity} 
             onOpenComic={handleOpenComicForCity}
             onNavigateToPass={() => handleTabChange('pass')}
