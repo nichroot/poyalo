@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { X, Trophy, Users, Bot, Keyboard, Zap, Crown, Sparkles, Play, RotateCcw } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
@@ -23,14 +23,6 @@ interface GlobalVillageArcadeModalProps {
   onPlaySfx: (kind: 'collect' | 'boost' | 'pearl' | 'unlock') => void;
 }
 
-type PavilionTargetKind = 'target' | 'lantern' | 'pearl' | 'bomb';
-interface SoloSlot {
-  id: number;
-  kind: PavilionTargetKind | null;
-  expiresAt: number;
-}
-
-type DuelSignal = 'green' | 'gold' | 'red';
 type TwoPSubMode = 'bot' | 'local-2p' | 'online';
 
 interface SeatParticipant {
@@ -41,90 +33,11 @@ interface SeatParticipant {
   isLocal: boolean;
 }
 
-interface TriplePrompt {
-  question: string;
-  options: { label: string; emoji: string }[];
-  correctIdx: number;
-}
-
-const TRIPLE_CROWN_BANK: TriplePrompt[] = [
-  {
-    question: 'Tap the INDIA GATE Pavilion emblem!',
-    options: [
-      { label: 'India Gate', emoji: '🇮🇳' },
-      { label: 'Japan Torii', emoji: '🇯🇵' },
-      { label: 'Egypt Sphinx', emoji: '🇪🇬' },
-      { label: 'Turkey Bazaar', emoji: '🇹🇷' },
-    ],
-    correctIdx: 0,
-  },
-  {
-    question: 'Tap the TOKYO NEON Pavilion!',
-    options: [
-      { label: 'Morocco Gate', emoji: '🇲🇦' },
-      { label: 'Tokyo Pavilion', emoji: '🏮' },
-      { label: 'UAE Wind-Tower', emoji: '🇦🇪' },
-      { label: 'Italy Gondola', emoji: '🇮🇹' },
-    ],
-    correctIdx: 1,
-  },
-  {
-    question: 'Which Global Village snack melts on hot saj?',
-    options: [
-      { label: 'Snow Cone', emoji: '🍧' },
-      { label: 'Miso Soup', emoji: '🥣' },
-      { label: 'Chips Oman Regag', emoji: '🌯' },
-      { label: 'Pretzel', emoji: '🥨' },
-    ],
-    correctIdx: 2,
-  },
-  {
-    question: 'Tap the EMIRATES Pavilions Icon!',
-    options: [
-      { label: 'London Clock', emoji: '🕰️' },
-      { label: 'Paris Arch', emoji: '🗼' },
-      { label: 'Thailand Temple', emoji: '🏯' },
-      { label: 'Al Majlis Falcon', emoji: '🦅' },
-    ],
-    correctIdx: 3,
-  },
-  {
-    question: 'Tap the Floating Carnival FIREWORKS!',
-    options: [
-      { label: 'Night Fireworks', emoji: '🎆' },
-      { label: 'Desert Cactus', emoji: '🌵' },
-      { label: 'Arctic Igloo', emoji: '🧊' },
-      { label: 'Submarine', emoji: '🤿' },
-    ],
-    correctIdx: 0,
-  },
-  {
-    question: 'Which tea keeps Global Village nights going?',
-    options: [
-      { label: 'Ice Slushie', emoji: '🥤' },
-      { label: 'Saffron Karak', emoji: '☕' },
-      { label: 'Tomato Juice', emoji: '🍅' },
-      { label: 'Milkshake', emoji: '🥛' },
-    ],
-    correctIdx: 1,
-  },
-  {
-    question: 'Tap the CARNAVAL FERRIS WHEEL!',
-    options: [
-      { label: 'Camel Saddle', emoji: '🐪' },
-      { label: 'Abra Boat', emoji: '🛶' },
-      { label: 'Carnaval Wheel', emoji: '🎡' },
-      { label: 'Pearl Shell', emoji: '🐚' },
-    ],
-    correctIdx: 2,
-  },
-];
-
 const NPC_BOT_POOL: SeatParticipant[] = [
   { id: 'bot_senju', name: 'Senju', color: '#403B3E', isBot: true, isLocal: false },
+  { id: 'bot_momo', name: 'Momo', color: '#3B82F6', isBot: true, isLocal: false },
   { id: 'bot_fatima', name: 'Fatima', color: '#FF5722', isBot: true, isLocal: false },
-  { id: 'bot_momo', name: 'Momo', color: '#93C5FD', isBot: true, isLocal: false },
-  { id: 'bot_rohan', name: 'Rohan', color: '#1B3FFF', isBot: true, isLocal: false },
+  { id: 'bot_rohan', name: 'Rohan', color: '#10B981', isBot: true, isLocal: false },
 ];
 
 export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> = ({
@@ -143,39 +56,46 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
   const [activeTab, setActiveTab] = useState<MinigameMode>(initialMode);
 
   // =========================================================================
-  // 1-PLAYER: PAVILION POP RUSH
+  // 1-PLAYER: SKY CARPET DASH (60 FPS Ring & Coin Flier)
   // =========================================================================
   const [soloPhase, setSoloPhase] = useState<'ready' | 'playing' | 'done'>('ready');
-  const [soloTimeLeft, setSoloTimeLeft] = useState(25);
   const [soloScore, setSoloScore] = useState(0);
-  const [soloCombo, setSoloCombo] = useState(1);
   const [soloHighScore, setSoloHighScore] = useState<number>(() => {
     try {
-      return Number(localStorage.getItem('poyalo_gv_1p_high') || 0);
+      return Number(localStorage.getItem('poyalo_gv_carpet_high') || 0);
     } catch {
       return 0;
     }
   });
-  const [soloSlots, setSoloSlots] = useState<SoloSlot[]>(() =>
-    Array.from({ length: 9 }, (_, id) => ({ id, kind: null, expiresAt: 0 }))
-  );
+  const soloCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const soloThrustRef = useRef(false);
+  const soloHighRef = useRef(soloHighScore);
+  soloHighRef.current = soloHighScore;
 
   // =========================================================================
-  // 2-PLAYER: NEON KARAK SPRINT DUEL
+  // 2-PLAYER: NEON AIR HOCKEY — DUBAI STRIKER (First to 5 Goals)
   // =========================================================================
   const [twoPSubMode, setTwoPSubMode] = useState<TwoPSubMode>('bot');
   const [twoPPhase, setTwoPPhase] = useState<'lobby' | 'playing' | 'done'>('lobby');
   const [twoPMatchId, setTwoPMatchId] = useState<string>(() => `gv2_${Math.random().toString(36).slice(2, 7)}`);
   const [twoPHostId, setTwoPHostId] = useState<string>(localProfile.id);
   const [twoPRemotePlayer, setTwoPRemotePlayer] = useState<SeatParticipant | null>(null);
-  const [twoPSignal, setTwoPSignal] = useState<DuelSignal>('green');
-  const [twoPProgress, setTwoPProgress] = useState<[number, number]>([0, 0]);
-  const [twoPLockUntil, setTwoPLockUntil] = useState<[number, number]>([0, 0]);
-  const [twoPTimeLeft, setTwoPTimeLeft] = useState(22);
-  const [twoPWinnerIdx, setTwoPWinnerIdx] = useState<0 | 1 | null>(null);
+  const [hockeyScore, setHockeyScore] = useState<[number, number]>([0, 0]);
+  const [hockeyWinner, setHockeyWinner] = useState<0 | 1 | null>(null);
+  const hockeyCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const hockeyStateRef = useRef({
+    p1x: 170, p1y: 350, p1Vx: 0, p1Vy: 0,
+    p2x: 170, p2y: 70,  p2Vx: 0, p2Vy: 0,
+    px: 170,  py: 210, pvx: 2.2, pvy: 3.1,
+    s1: 0,    s2: 0,
+    p1Pointer: null as { x: number; y: number } | null,
+    p2Pointer: null as { x: number; y: number } | null,
+    goalFlashUntil: 0,
+    lastSyncAt: 0,
+  });
 
   // =========================================================================
-  // 3-PLAYER: GLOBAL VILLAGE TRIPLE CROWN
+  // 3-PLAYER: BUMPER CROWN ARENA (Last Explorer Standing, Best of 3 Rounds)
   // =========================================================================
   const [threePPhase, setThreePPhase] = useState<'lobby' | 'playing' | 'done'>('lobby');
   const [threePMatchId, setThreePMatchId] = useState<string>(() => `gv3_${Math.random().toString(36).slice(2, 7)}`);
@@ -183,30 +103,58 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
   const [threePSeats, setThreePSeats] = useState<SeatParticipant[]>([
     { id: localProfile.id, name: localProfile.displayName, color: localProfile.avatarColor, isBot: false, isLocal: true },
   ]);
-  const [threePRoundIdx, setThreePRoundIdx] = useState(0);
-  const [threePPromptOrder, setThreePPromptOrder] = useState<number[]>([0, 1, 2, 3, 4]);
+  const [threePRound, setThreePRound] = useState(1);
   const [threePScores, setThreePScores] = useState<Record<string, number>>({});
-  const [threePRoundDoneIds, setThreePRoundDoneIds] = useState<string[]>([]);
-  const [threePRoundStatus, setThreePRoundStatus] = useState<string>('Ready to crown the champion!');
-  const [threePRoundTimeLeft, setThreePRoundTimeLeft] = useState(6);
+  const [threePBanner, setThreePBanner] = useState<string>('Bump rivals off the glowing rooftop!');
+  const [dashCooldownPct, setDashCooldownPct] = useState(100);
 
-  const soloScoreRef = useRef(0);
-  soloScoreRef.current = soloScore;
-  const twoPSignalRef = useRef<DuelSignal>('green');
-  twoPSignalRef.current = twoPSignal;
-  const twoPProgressRef = useRef<[number, number]>([0, 0]);
-  twoPProgressRef.current = twoPProgress;
-  const threePDoneRef = useRef<string[]>([]);
-  threePDoneRef.current = threePRoundDoneIds;
-  const threePScoresRef = useRef<Record<string, number>>({});
+  const arenaCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const arenaStickRef = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
+  const arenaDashQueuedRef = useRef(false);
+  const arenaKeysRef = useRef<Record<string, boolean>>({});
+  const arenaActorsRef = useRef<Array<{
+    id: string;
+    name: string;
+    color: string;
+    isBot: boolean;
+    isLocal: boolean;
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    alive: boolean;
+    dashCooldown: number;
+    shieldUntil: number;
+  }>>([]);
+  const arenaHazardsRef = useRef<{
+    radius: number;
+    roundActive: boolean;
+    roundEndWaitUntil: number;
+    orbs: Array<{ x: number; y: number; kind: 'boost' | 'shield' }>;
+    boulders: Array<{ x: number; y: number; vx: number; vy: number }>;
+    lastSyncAt: number;
+  }>({
+    radius: 156,
+    roundActive: true,
+    roundEndWaitUntil: 0,
+    orbs: [],
+    boulders: [],
+    lastSyncAt: 0,
+  });
+
+  const threePRoundRef = useRef(threePRound);
+  threePRoundRef.current = threePRound;
+  const threePScoresRef = useRef(threePScores);
   threePScoresRef.current = threePScores;
+  const threePSeatsRef = useRef(threePSeats);
+  threePSeatsRef.current = threePSeats;
 
   useEffect(() => {
     if (!isOpen) return;
     setActiveTab(initialMode);
   }, [isOpen, initialMode]);
 
-  // Accept incoming invitation passed in from HUD/VGWorldGame
+  // Accept incoming invite from HUD
   useEffect(() => {
     if (!isOpen || !pendingInvite) return;
     if (pendingInvite.gameMode === '2p') {
@@ -244,16 +192,16 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
   }, [isOpen, pendingInvite, multiplayerClient, localProfile, onClearPendingInvite]);
 
   // =========================================================================
-  // HANDLE NETWORKED 2P / 3P EVENTS FROM CLOUDFLARE WORKER OR BROADCASTCHANNEL
+  // ROUTE REALTIME MULTIPLAYER EVENTS
   // =========================================================================
   useEffect(() => {
     if (!incomingEvent || !isOpen) return;
     if (incomingEvent.senderId === localProfile.id) return;
 
-    if (incomingEvent.gameMode === '2p') {
+    if (incomingEvent.gameMode === '2p' && incomingEvent.matchId === twoPMatchId) {
       if (incomingEvent.type === 'mg_lobby') {
         const action = incomingEvent.payload?.action;
-        if (action === 'join' && incomingEvent.matchId === twoPMatchId) {
+        if (action === 'join') {
           setTwoPSubMode('online');
           setTwoPRemotePlayer({
             id: incomingEvent.senderId,
@@ -268,7 +216,7 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
             matchId: twoPMatchId,
             payload: { action: 'ack', hostId: localProfile.id },
           });
-        } else if (action === 'ack' && incomingEvent.matchId === twoPMatchId) {
+        } else if (action === 'ack') {
           setTwoPHostId(incomingEvent.senderId);
           setTwoPRemotePlayer({
             id: incomingEvent.senderId,
@@ -278,32 +226,38 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
             isLocal: false,
           });
         }
-      } else if (incomingEvent.type === 'mg_start' && incomingEvent.matchId === twoPMatchId) {
+      } else if (incomingEvent.type === 'mg_start') {
         setTwoPSubMode('online');
-        setTwoPProgress([0, 0]);
-        setTwoPLockUntil([0, 0]);
-        setTwoPTimeLeft(22);
-        setTwoPWinnerIdx(null);
-        setTwoPSignal('green');
+        resetHockeyMatch();
         setTwoPPhase('playing');
-      } else if (incomingEvent.type === 'mg_round' && incomingEvent.matchId === twoPMatchId) {
-        const sig = incomingEvent.payload?.signal as DuelSignal | undefined;
-        if (sig) setTwoPSignal(sig);
-      } else if (incomingEvent.type === 'mg_progress' && incomingEvent.matchId === twoPMatchId) {
-        const val = Number(incomingEvent.payload?.progress || 0);
-        setTwoPProgress(prev => {
-          const updated: [number, number] = [prev[0], Math.min(100, Math.max(0, val))];
-          return updated;
-        });
-      } else if (incomingEvent.type === 'mg_finish' && incomingEvent.matchId === twoPMatchId) {
-        const winnerId = String(incomingEvent.payload?.winnerId || '');
-        setTwoPWinnerIdx(winnerId === localProfile.id ? 0 : 1);
+      } else if (incomingEvent.type === 'mg_progress') {
+        const p = incomingEvent.payload || {};
+        if (typeof p.p2x === 'number' && typeof p.p2y === 'number') {
+          // Guest (P2) sending paddle pos to Host
+          hockeyStateRef.current.p2x = p.p2x;
+          hockeyStateRef.current.p2y = p.p2y;
+        } else if (typeof p.px === 'number' && typeof p.py === 'number') {
+          // Host sending authoritative puck + P1 + scores to Guest
+          const st = hockeyStateRef.current;
+          st.px = p.px;
+          st.py = p.py;
+          if (typeof p.p1x === 'number') st.p1x = p.p1x;
+          if (typeof p.p1y === 'number') st.p1y = p.p1y;
+          if (typeof p.s1 === 'number' && typeof p.s2 === 'number') {
+            st.s1 = p.s1;
+            st.s2 = p.s2;
+            setHockeyScore([p.s1, p.s2]);
+          }
+        }
+      } else if (incomingEvent.type === 'mg_finish') {
+        const winIdx = incomingEvent.payload?.winnerIdx === 0 ? 0 : 1;
+        setHockeyWinner(winIdx);
         setTwoPPhase('done');
       }
     }
 
-    if (incomingEvent.gameMode === '3p') {
-      if (incomingEvent.type === 'mg_lobby' && incomingEvent.matchId === threePMatchId) {
+    if (incomingEvent.gameMode === '3p' && incomingEvent.matchId === threePMatchId) {
+      if (incomingEvent.type === 'mg_lobby') {
         const action = incomingEvent.payload?.action;
         if (action === 'join') {
           setThreePSeats(prev => {
@@ -329,301 +283,317 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
             return next;
           });
         } else if (action === 'roster' && Array.isArray(incomingEvent.payload?.seats)) {
-          const rawSeats = incomingEvent.payload.seats as SeatParticipant[];
+          const raw = incomingEvent.payload.seats as SeatParticipant[];
           setThreePHostId(String(incomingEvent.payload?.hostId || incomingEvent.senderId));
-          setThreePSeats(
-            rawSeats.map(s => ({ ...s, isLocal: s.id === localProfile.id }))
-          );
+          setThreePSeats(raw.map(s => ({ ...s, isLocal: s.id === localProfile.id })));
         }
-      } else if (incomingEvent.type === 'mg_start' && incomingEvent.matchId === threePMatchId) {
-        const order = Array.isArray(incomingEvent.payload?.order)
-          ? (incomingEvent.payload.order as number[])
-          : [0, 1, 2, 3, 4];
-        const seats = Array.isArray(incomingEvent.payload?.seats)
-          ? (incomingEvent.payload.seats as SeatParticipant[]).map(s => ({
-              ...s,
-              isLocal: s.id === localProfile.id,
-            }))
+      } else if (incomingEvent.type === 'mg_start') {
+        const raw = Array.isArray(incomingEvent.payload?.seats)
+          ? (incomingEvent.payload.seats as SeatParticipant[])
           : threePSeats;
-        setThreePSeats(seats);
-        setThreePPromptOrder(order);
-        const zeroScores: Record<string, number> = {};
-        seats.forEach(s => { zeroScores[s.id] = 0; });
-        setThreePScores(zeroScores);
-        setThreePRoundIdx(0);
-        setThreePRoundDoneIds([]);
-        setThreePRoundTimeLeft(6);
-        setThreePRoundStatus('Round 1 — GO!');
+        const seats = raw.map(s => ({ ...s, isLocal: s.id === localProfile.id }));
+        initArenaMatch(seats);
         setThreePPhase('playing');
-      } else if (incomingEvent.type === 'mg_answer' && incomingEvent.matchId === threePMatchId) {
-        const rIdx = Number(incomingEvent.payload?.roundIdx ?? -1);
-        const deltaPts = Number(incomingEvent.payload?.deltaPts ?? 0);
-        const statusMsg = String(incomingEvent.payload?.status || '');
-        if (rIdx === threePRoundIdx) {
-          setThreePRoundDoneIds(prev =>
-            prev.includes(incomingEvent.senderId) ? prev : [...prev, incomingEvent.senderId]
-          );
-          setThreePScores(prev => ({
-            ...prev,
-            [incomingEvent.senderId]: Math.max(0, (prev[incomingEvent.senderId] || 0) + deltaPts),
-          }));
-          if (statusMsg) setThreePRoundStatus(statusMsg);
-        }
-      } else if (incomingEvent.type === 'mg_round' && incomingEvent.matchId === threePMatchId) {
-        const nextRound = Number(incomingEvent.payload?.nextRound ?? 0);
-        if (nextRound >= 5) {
-          setThreePPhase('done');
-        } else {
-          setThreePRoundIdx(nextRound);
-          setThreePRoundDoneIds([]);
-          setThreePRoundTimeLeft(6);
-          setThreePRoundStatus(`Round ${nextRound + 1} — GO!`);
-        }
-      }
-    }
-  }, [incomingEvent, isOpen, localProfile, multiplayerClient, twoPMatchId, threePMatchId, threePHostId, threePRoundIdx, threePSeats]);
-
-  // =========================================================================
-  // 1P GAME LOOP
-  // =========================================================================
-  const finishSoloGame = useCallback((finalScore: number) => {
-    setSoloPhase('done');
-    const reward = Math.min(200, Math.max(25, Math.round(finalScore / 2)));
-    onAwardPoints(reward, `CARNAVAL 1P: +${reward} XP`, '🎯');
-    onPlaySfx('pearl');
-    if (finalScore > soloHighScore) {
-      setSoloHighScore(finalScore);
-      try {
-        localStorage.setItem('poyalo_gv_1p_high', String(finalScore));
-      } catch {}
-      confetti({ particleCount: 55, spread: 60, origin: { y: 0.7 } });
-    }
-  }, [onAwardPoints, onPlaySfx, soloHighScore]);
-
-  useEffect(() => {
-    if (!isOpen || soloPhase !== 'playing') return;
-    const countdown = setInterval(() => {
-      setSoloTimeLeft(prev => {
-        if (prev <= 1) {
-          clearInterval(countdown);
-          finishSoloGame(soloScoreRef.current);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    const spawner = setInterval(() => {
-      const now = Date.now();
-      setSoloSlots(prev => {
-        const next = prev.map(s => (s.expiresAt < now ? { ...s, kind: null, expiresAt: 0 } : s));
-        const activeCount = next.filter(s => s.kind !== null).length;
-        if (activeCount < 3) {
-          const empty = next.filter(s => s.kind === null);
-          if (empty.length > 0) {
-            const pick = empty[Math.floor(Math.random() * empty.length)];
-            const roll = Math.random();
-            const kind: PavilionTargetKind =
-              roll < 0.16 ? 'bomb' : roll < 0.34 ? 'pearl' : roll < 0.62 ? 'lantern' : 'target';
-            next[pick.id] = { id: pick.id, kind, expiresAt: now + (kind === 'pearl' ? 1150 : 1450) };
+      } else if (incomingEvent.type === 'mg_progress') {
+        const p = incomingEvent.payload || {};
+        if (typeof p.ax === 'number' && typeof p.ay === 'number') {
+          const actor = arenaActorsRef.current.find(a => a.id === incomingEvent.senderId);
+          if (actor) {
+            actor.x = p.ax;
+            actor.y = p.ay;
+            if (typeof p.vx === 'number') actor.vx = p.vx;
+            if (typeof p.vy === 'number') actor.vy = p.vy;
+            if (typeof p.alive === 'boolean') actor.alive = p.alive;
           }
         }
-        return next;
-      });
-    }, 340);
-
-    return () => {
-      clearInterval(countdown);
-      clearInterval(spawner);
-    };
-  }, [isOpen, soloPhase, finishSoloGame]);
-
-  const startSoloGame = () => {
-    setSoloScore(0);
-    setSoloCombo(1);
-    setSoloTimeLeft(25);
-    setSoloSlots(Array.from({ length: 9 }, (_, id) => ({ id, kind: null, expiresAt: 0 })));
-    setSoloPhase('playing');
-    onPlaySfx('unlock');
-  };
-
-  const handleSoloTap = (slotId: number) => {
-    if (soloPhase !== 'playing') return;
-    const slot = soloSlots[slotId];
-    if (!slot || !slot.kind) {
-      setSoloCombo(1);
-      return;
+      } else if (incomingEvent.type === 'mg_round') {
+        const p = incomingEvent.payload || {};
+        if (p.scores && typeof p.scores === 'object') {
+          setThreePScores(p.scores as Record<string, number>);
+        }
+        if (typeof p.round === 'number') {
+          if (p.round > 3) {
+            setThreePPhase('done');
+          } else {
+            setThreePRound(p.round);
+            spawnArenaRound(threePSeatsRef.current);
+          }
+        }
+        if (typeof p.banner === 'string') setThreePBanner(p.banner);
+      }
     }
-    const kind = slot.kind;
-    setSoloSlots(prev => prev.map(s => (s.id === slotId ? { ...s, kind: null, expiresAt: 0 } : s)));
-    if (kind === 'bomb') {
-      setSoloScore(s => Math.max(0, s - 15));
-      setSoloCombo(1);
-      return;
-    }
-    const basePts = kind === 'pearl' ? 25 : kind === 'lantern' ? 15 : 10;
-    const gained = basePts * soloCombo;
-    setSoloScore(s => s + gained);
-    setSoloCombo(c => Math.min(4, c + 1));
-    onPlaySfx(kind === 'pearl' ? 'collect' : 'boost');
-  };
+  }, [incomingEvent, isOpen, localProfile, multiplayerClient, twoPMatchId, threePMatchId, threePHostId, threePSeats]);
 
   // =========================================================================
-  // 2P GAME LOGIC & TIMERS
+  // GAME 1: 1P SKY CARPET DASH ENGINE (60 FPS Canvas)
   // =========================================================================
-  const twoPNames = useMemo<[string, string]>(() => {
-    if (twoPSubMode === 'local-2p') return [localProfile.displayName, 'Player 2 [L]'];
-    if (twoPSubMode === 'online' && twoPRemotePlayer) return [localProfile.displayName, twoPRemotePlayer.name];
-    return [localProfile.displayName, 'Senju (AI)'];
-  }, [twoPSubMode, localProfile.displayName, twoPRemotePlayer]);
-
-  const finishTwoP = useCallback((winner: 0 | 1, notifyNet = false) => {
-    setTwoPWinnerIdx(winner);
-    setTwoPPhase('done');
-    const pts = winner === 0 ? 150 : 50;
-    onAwardPoints(pts, winner === 0 ? `2P DUEL WON: +${pts} XP` : `2P DUEL GG: +${pts} XP`, winner === 0 ? '⚡' : '☕');
-    if (winner === 0) confetti({ particleCount: 60, spread: 70, origin: { y: 0.7 } });
-    onPlaySfx('pearl');
-    if (notifyNet && twoPSubMode === 'online') {
-      const winnerId = winner === 0 ? localProfile.id : (twoPRemotePlayer?.id || 'p2');
-      multiplayerClient?.sendMinigameEvent({
-        type: 'mg_finish',
-        gameMode: '2p',
-        matchId: twoPMatchId,
-        payload: { winnerId },
-      });
-    }
-  }, [twoPSubMode, localProfile.id, twoPRemotePlayer, multiplayerClient, twoPMatchId, onAwardPoints, onPlaySfx]);
-
-  const tapTwoP = useCallback((idx: 0 | 1) => {
-    if (twoPPhase !== 'playing') return;
-    if (twoPSubMode === 'online' && idx === 1) return;
-    const now = Date.now();
-    if (now < twoPLockUntil[idx]) return;
-
-    let nextVal = twoPProgress[idx];
-    if (twoPSignal === 'red') {
-      nextVal = Math.max(0, nextVal - 8);
-      setTwoPLockUntil(prev => {
-        const next: [number, number] = [...prev] as [number, number];
-        next[idx] = now + 900;
-        return next;
-      });
-    } else {
-      const step = twoPSignal === 'gold' ? 9 : 5;
-      nextVal = Math.min(100, nextVal + step);
-      onPlaySfx('boost');
-    }
-
-    setTwoPProgress(prev => {
-      const updated: [number, number] = [...prev] as [number, number];
-      updated[idx] = nextVal;
-      return updated;
-    });
-
-    if (twoPSubMode === 'online' && idx === 0) {
-      multiplayerClient?.sendMinigameEvent({
-        type: 'mg_progress',
-        gameMode: '2p',
-        matchId: twoPMatchId,
-        payload: { progress: nextVal },
-      });
-    }
-
-    if (nextVal >= 100) {
-      finishTwoP(idx, true);
-    }
-  }, [twoPPhase, twoPSubMode, twoPLockUntil, twoPProgress, twoPSignal, multiplayerClient, twoPMatchId, finishTwoP, onPlaySfx]);
-
   useEffect(() => {
-    if (!isOpen || activeTab !== '2p' || twoPPhase !== 'playing') return;
-    const onKey = (e: KeyboardEvent) => {
-      const k = e.key.toLowerCase();
-      if (k === ' ' || k === 'a') {
+    if (!isOpen || activeTab !== '1p' || soloPhase !== 'playing') return;
+    const canvas = soloCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const W = canvas.width;
+    const H = canvas.height;
+    let cy = H * 0.5;
+    let vy = 0;
+    let score = 0;
+    let combo = 1;
+    let speed = 3.3;
+    let tick = 0;
+    let rafId = 0;
+    let alive = true;
+
+    const stars = Array.from({ length: 28 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * (H - 35),
+      s: 1 + Math.random() * 2,
+    }));
+    const items: Array<{ x: number; y: number; r: number; kind: 'coin' | 'hoop' | 'vortex'; got?: boolean }> = [];
+    const particles: Array<{ x: number; y: number; vx: number; vy: number; life: number; color: string }> = [];
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space' || e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') {
         e.preventDefault();
-        tapTwoP(0);
-      } else if (k === 'l' && twoPSubMode === 'local-2p') {
-        e.preventDefault();
-        tapTwoP(1);
+        soloThrustRef.current = true;
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, activeTab, twoPPhase, twoPSubMode, tapTwoP]);
-
-  useEffect(() => {
-    if (!isOpen || twoPPhase !== 'playing') return;
-    const clock = setInterval(() => {
-      setTwoPTimeLeft(t => {
-        if (t <= 1) {
-          clearInterval(clock);
-          const curr = twoPProgressRef.current;
-          finishTwoP(curr[0] >= curr[1] ? 0 : 1, true);
-          return 0;
-        }
-        return t - 1;
-      });
-    }, 1000);
-
-    // Host or solo controller cycles traffic-light signals
-    const isSignalOwner = twoPSubMode !== 'online' || twoPHostId === localProfile.id;
-    const signalTimer = isSignalOwner
-      ? setInterval(() => {
-          const r = Math.random();
-          const sig: DuelSignal = r < 0.28 ? 'red' : r < 0.56 ? 'gold' : 'green';
-          setTwoPSignal(sig);
-          if (twoPSubMode === 'online') {
-            multiplayerClient?.sendMinigameEvent({
-              type: 'mg_round',
-              gameMode: '2p',
-              matchId: twoPMatchId,
-              payload: { signal: sig },
-            });
-          }
-        }, 1650)
-      : null;
-
-    // AI rival runner for Bot mode
-    const botTimer =
-      twoPSubMode === 'bot'
-        ? setInterval(() => {
-            const currSig = twoPSignalRef.current;
-            if (currSig === 'red') return;
-            const boost = currSig === 'gold' ? 7 : 4;
-            const prev = twoPProgressRef.current;
-            const p2 = Math.min(100, prev[1] + boost);
-            setTwoPProgress([prev[0], p2]);
-            if (p2 >= 100) finishTwoP(1, false);
-          }, 290)
-        : null;
-
-    return () => {
-      clearInterval(clock);
-      if (signalTimer) clearInterval(signalTimer);
-      if (botTimer) clearInterval(botTimer);
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space' || e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') {
+        soloThrustRef.current = false;
+      }
     };
-  }, [isOpen, twoPPhase, twoPSubMode, twoPHostId, localProfile.id, multiplayerClient, twoPMatchId, finishTwoP]);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
 
-  const hostOrStartTwoP = (mode: TwoPSubMode) => {
-    setTwoPSubMode(mode);
-    setTwoPProgress([0, 0]);
-    setTwoPLockUntil([0, 0]);
-    setTwoPTimeLeft(22);
-    setTwoPWinnerIdx(null);
-    setTwoPSignal('green');
-    if (mode === 'online') {
-      if (twoPHostId === localProfile.id) {
-        multiplayerClient?.sendMinigameEvent({
-          type: 'mg_start',
-          gameMode: '2p',
-          matchId: twoPMatchId,
-          payload: {},
+    const endRun = () => {
+      alive = false;
+      cancelAnimationFrame(rafId);
+      setSoloScore(score);
+      setSoloPhase('done');
+      const xp = Math.min(240, Math.max(25, Math.round(score * 0.6)));
+      onAwardPoints(xp, `CARPET DASH: +${xp} XP`, '🧞');
+      onPlaySfx('pearl');
+      if (score > soloHighRef.current) {
+        setSoloHighScore(score);
+        try {
+          localStorage.setItem('poyalo_gv_carpet_high', String(score));
+        } catch {}
+        confetti({ particleCount: 65, spread: 70, origin: { y: 0.7 } });
+      }
+    };
+
+    const loop = () => {
+      if (!alive) return;
+      tick++;
+      speed = Math.min(7.2, 3.3 + tick * 0.0022);
+
+      // Physics
+      vy += soloThrustRef.current ? -0.52 : 0.34;
+      vy = Math.max(-6.5, Math.min(6.8, vy));
+      cy += vy;
+
+      // Ceiling & Ground bounds bounce or crash
+      if (cy < 20) { cy = 20; vy = 0.5; }
+      if (cy > H - 28) {
+        endRun();
+        return;
+      }
+
+      // Carpet spark trail
+      if (tick % 2 === 0) {
+        particles.push({
+          x: 68,
+          y: cy + 5,
+          vx: -speed * 0.8,
+          vy: (Math.random() - 0.5) * 1.4,
+          life: 16,
+          color: soloThrustRef.current ? '#38BDF8' : '#FBBF24',
         });
       }
-    }
-    setTwoPPhase('playing');
-    onPlaySfx('unlock');
-  };
+
+      // Spawn obstacles & collectibles
+      if (tick % Math.max(26, Math.floor(46 - speed * 2.5)) === 0) {
+        const r = Math.random();
+        if (r < 0.38) {
+          items.push({ x: W + 24, y: 36 + Math.random() * (H - 80), r: 16, kind: 'vortex' });
+        } else if (r < 0.66) {
+          items.push({ x: W + 24, y: 46 + Math.random() * (H - 96), r: 22, kind: 'hoop' });
+        } else {
+          items.push({ x: W + 24, y: 36 + Math.random() * (H - 80), r: 13, kind: 'coin' });
+        }
+      }
+
+      // Draw Sky Backdrop (Global Village Night Silhouette)
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#0F172A');
+      grad.addColorStop(1, '#312E81');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = '#FDE047';
+      stars.forEach(s => {
+        s.x -= speed * 0.25;
+        if (s.x < 0) s.x = W;
+        ctx.fillRect(s.x, s.y, s.s, s.s);
+      });
+
+      // Floor strip
+      ctx.fillStyle = '#EC4899';
+      ctx.fillRect(0, H - 16, W, 16);
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(0, H - 18, W, 3);
+
+      // Update & draw items
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        it.x -= speed;
+        if (it.x < -36) {
+          if (it.kind === 'hoop' && !it.got) combo = 1;
+          items.splice(i, 1);
+          continue;
+        }
+
+        const dist = Math.hypot(it.x - 82, it.y - cy);
+        if (!it.got && dist < it.r + 14) {
+          if (it.kind === 'vortex') {
+            endRun();
+            return;
+          }
+          it.got = true;
+          const add = (it.kind === 'hoop' ? 25 : 10) * combo;
+          score += add;
+          if (it.kind === 'hoop') combo = Math.min(4, combo + 1);
+          setSoloScore(score);
+          onPlaySfx(it.kind === 'hoop' ? 'boost' : 'collect');
+          for (let p = 0; p < 8; p++) {
+            particles.push({
+              x: it.x,
+              y: it.y,
+              vx: (Math.random() - 0.5) * 4,
+              vy: (Math.random() - 0.5) * 4,
+              life: 18,
+              color: it.kind === 'hoop' ? '#06B6D4' : '#FDE047',
+            });
+          }
+          items.splice(i, 1);
+          continue;
+        }
+
+        if (it.kind === 'vortex') {
+          ctx.save();
+          ctx.translate(it.x, it.y);
+          ctx.rotate(tick * 0.14);
+          ctx.fillStyle = '#EF4444';
+          ctx.beginPath();
+          ctx.arc(0, 0, it.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#FCA5A5';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, it.r - 5, 0, Math.PI * 1.4);
+          ctx.stroke();
+          ctx.restore();
+        } else if (it.kind === 'hoop') {
+          ctx.strokeStyle = '#06B6D4';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.ellipse(it.x, it.y, 11, it.r, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = '#FDE047';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#FBBF24';
+          ctx.beginPath();
+          ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#111827';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = '#111827';
+          ctx.font = 'bold 12px monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('★', it.x, it.y + 1);
+        }
+      }
+
+      // Draw Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.life--;
+        if (pt.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.fillStyle = pt.color;
+        ctx.globalAlpha = pt.life / 18;
+        ctx.fillRect(pt.x - 2, pt.y - 2, 5, 5);
+        ctx.globalAlpha = 1;
+      }
+
+      // Draw Flying Carpet + Explorer
+      ctx.save();
+      ctx.translate(82, cy);
+      ctx.rotate(Math.max(-0.35, Math.min(0.35, vy * 0.05)));
+      // Neon Magic Carpet
+      ctx.fillStyle = '#EC4899';
+      ctx.strokeStyle = '#FDE047';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(-18, 2, 36, 8);
+      ctx.strokeRect(-18, 2, 36, 8);
+      // Explorer Rider
+      ctx.fillStyle = localProfile.avatarColor || '#1B3FFF';
+      ctx.fillRect(-7, -11, 14, 13);
+      ctx.fillStyle = '#FCD34D';
+      ctx.beginPath();
+      ctx.arc(0, -16, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Canvas Score Pill
+      ctx.fillStyle = 'rgba(17,24,39,0.85)';
+      ctx.fillRect(8, 8, 122, 24);
+      ctx.fillStyle = '#FDE047';
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`SCORE ${score}  x${combo}`, 14, 24);
+
+      if (tick % 20 === 0) {
+        score += 1;
+        setSoloScore(score);
+      }
+
+      rafId = requestAnimationFrame(loop);
+    };
+
+    rafId = requestAnimationFrame(loop);
+    return () => {
+      alive = false;
+      cancelAnimationFrame(rafId);
+      soloThrustRef.current = false;
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [isOpen, activeTab, soloPhase, localProfile.avatarColor, onAwardPoints, onPlaySfx]);
+
+  // =========================================================================
+  // GAME 2: 2P NEON AIR HOCKEY — DUBAI STRIKER
+  // =========================================================================
+  const resetHockeyMatch = useCallback(() => {
+    const st = hockeyStateRef.current;
+    st.p1x = 170; st.p1y = 350; st.p1Vx = 0; st.p1Vy = 0;
+    st.p2x = 170; st.p2y = 70;  st.p2Vx = 0; st.p2Vy = 0;
+    st.px = 170;  st.py = 210;
+    st.pvx = (Math.random() > 0.5 ? 1 : -1) * 2.4;
+    st.pvy = (Math.random() > 0.5 ? 1 : -1) * 3.0;
+    st.s1 = 0; st.s2 = 0;
+    st.p1Pointer = null; st.p2Pointer = null;
+    st.goalFlashUntil = 0;
+    setHockeyScore([0, 0]);
+    setHockeyWinner(null);
+  }, []);
 
   const broadcastTwoPInvite = () => {
     const id = `gv2_${Math.random().toString(36).slice(2, 7)}`;
@@ -639,127 +609,362 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
     });
   };
 
-  // =========================================================================
-  // 3P TRIPLE CROWN GAME LOOP
-  // =========================================================================
-  const finishThreeP = useCallback((finalScores: Record<string, number>, seats: SeatParticipant[]) => {
-    setThreePPhase('done');
-    const sorted = [...seats].sort((a, b) => (finalScores[b.id] || 0) - (finalScores[a.id] || 0));
-    const localRank = sorted.findIndex(s => s.id === localProfile.id);
-    const reward = localRank === 0 ? 220 : localRank === 1 ? 120 : 60;
-    onAwardPoints(
-      reward,
-      localRank === 0 ? `3P CHAMPION: +${reward} XP` : `3P RANK #${localRank + 1}: +${reward} XP`,
-      localRank === 0 ? '👑' : '🎡'
-    );
-    if (localRank === 0) confetti({ particleCount: 80, spread: 75, origin: { y: 0.65 } });
-    onPlaySfx('pearl');
-  }, [localProfile.id, onAwardPoints, onPlaySfx]);
-
-  const advanceThreePRound = useCallback((nextIdx: number) => {
-    if (threePHostId !== localProfile.id) return;
-    if (nextIdx >= 5) {
-      finishThreeP(threePScores, threePSeats);
+  const startHockeyMatch = (mode: TwoPSubMode) => {
+    setTwoPSubMode(mode);
+    resetHockeyMatch();
+    if (mode === 'online' && twoPHostId === localProfile.id) {
       multiplayerClient?.sendMinigameEvent({
-        type: 'mg_round',
-        gameMode: '3p',
-        matchId: threePMatchId,
-        payload: { nextRound: 5 },
+        type: 'mg_start',
+        gameMode: '2p',
+        matchId: twoPMatchId,
+        payload: {},
       });
-      return;
     }
-    setThreePRoundIdx(nextIdx);
-    setThreePRoundDoneIds([]);
-    setThreePRoundTimeLeft(6);
-    setThreePRoundStatus(`Round ${nextIdx + 1} — GO!`);
-    multiplayerClient?.sendMinigameEvent({
-      type: 'mg_round',
-      gameMode: '3p',
-      matchId: threePMatchId,
-      payload: { nextRound: nextIdx },
-    });
-  }, [threePHostId, localProfile.id, threePScores, threePSeats, multiplayerClient, threePMatchId, finishThreeP]);
+    setTwoPPhase('playing');
+    onPlaySfx('unlock');
+  };
 
   useEffect(() => {
-    if (!isOpen || threePPhase !== 'playing') return;
-    const sec = setInterval(() => {
-      setThreePRoundTimeLeft(t => {
-        if (t <= 1) {
-          clearInterval(sec);
-          if (threePHostId === localProfile.id) {
-            advanceThreePRound(threePRoundIdx + 1);
-          }
-          return 0;
-        }
-        return t - 1;
-      });
-    }, 1000);
+    if (!isOpen || activeTab !== '2p' || twoPPhase !== 'playing') return;
+    const canvas = hockeyCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-    // NPC bots react naturally (1.1s–2.5s) on host
-    const botTimers: ReturnType<typeof setTimeout>[] = [];
-    if (threePHostId === localProfile.id) {
-      threePSeats
-        .filter(s => s.isBot)
-        .forEach(bot => {
-          const delay = 1150 + Math.floor(Math.random() * 1400);
-          const tid = setTimeout(() => {
-            const done = threePDoneRef.current;
-            if (done.includes(bot.id)) return;
-            const isCorrect = Math.random() < 0.78;
-            const orderBonus = Math.max(1, 3 - done.length);
-            const delta = isCorrect ? orderBonus : 0;
-            threePDoneRef.current = [...done, bot.id];
-            setThreePRoundDoneIds(prev => (prev.includes(bot.id) ? prev : [...prev, bot.id]));
-            setThreePScores(prev => ({
-              ...prev,
-              [bot.id]: (prev[bot.id] || 0) + delta,
-            }));
-            setThreePRoundStatus(
-              isCorrect ? `${bot.name} scored +${delta}!` : `${bot.name} missed!`
-            );
-          }, delay);
-          botTimers.push(tid);
-        });
-    }
+    const W = canvas.width;   // 340
+    const H = canvas.height;  // 420
+    const PADDLE_R = 22;
+    const PUCK_R = 13;
+    const GOAL_HALF = 56;
+    const keys: Record<string, boolean> = {};
+    let rafId = 0;
+    let ended = false;
+    const isAuthoritative = twoPSubMode !== 'online' || twoPHostId === localProfile.id;
 
-    return () => {
-      clearInterval(sec);
-      botTimers.forEach(clearTimeout);
+    const onKeyDown = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) {
+        e.preventDefault();
+        keys[k] = true;
+      }
     };
-  }, [isOpen, threePPhase, threePRoundIdx, threePHostId, localProfile.id, threePSeats, advanceThreePRound]);
+    const onKeyUp = (e: KeyboardEvent) => {
+      keys[e.key.toLowerCase()] = false;
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
 
-  // Auto-advance round quickly once all 3 seats answered
-  useEffect(() => {
-    if (threePPhase !== 'playing' || threePHostId !== localProfile.id) return;
-    if (threePRoundDoneIds.length >= 3) {
-      const t = setTimeout(() => advanceThreePRound(threePRoundIdx + 1), 650);
-      return () => clearTimeout(t);
-    }
-  }, [threePPhase, threePHostId, localProfile.id, threePRoundDoneIds.length, threePRoundIdx, advanceThreePRound]);
+    const resolvePaddleCollision = (px: number, py: number, pvx: number, pvy: number) => {
+      const st = hockeyStateRef.current;
+      const dx = st.px - px;
+      const dy = st.py - py;
+      const dist = Math.hypot(dx, dy);
+      const minDist = PADDLE_R + PUCK_R;
+      if (dist > 0 && dist < minDist) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        st.px = px + nx * (minDist + 1);
+        st.py = py + ny * (minDist + 1);
+        const relVx = st.pvx - pvx;
+        const relVy = st.pvy - pvy;
+        const dot = relVx * nx + relVy * ny;
+        if (dot < 0) {
+          st.pvx -= 1.85 * dot * nx;
+          st.pvy -= 1.85 * dot * ny;
+        }
+        st.pvx += pvx * 0.45;
+        st.pvy += pvy * 0.45;
+        const spd = Math.hypot(st.pvx, st.pvy);
+        if (spd > 9.5) {
+          st.pvx = (st.pvx / spd) * 9.5;
+          st.pvy = (st.pvy / spd) * 9.5;
+        }
+        onPlaySfx('boost');
+      }
+    };
 
-  const startThreePWithFill = () => {
+    const finishHockey = (winIdx: 0 | 1) => {
+      if (ended) return;
+      ended = true;
+      cancelAnimationFrame(rafId);
+      setHockeyWinner(winIdx);
+      setTwoPPhase('done');
+      const isLocalWin =
+        twoPSubMode === 'online'
+          ? (winIdx === 0 && twoPHostId === localProfile.id) || (winIdx === 1 && twoPHostId !== localProfile.id)
+          : winIdx === 0;
+      const xp = isLocalWin ? 160 : 60;
+      onAwardPoints(xp, isLocalWin ? `AIR HOCKEY WIN: +${xp} XP` : `AIR HOCKEY GG: +${xp} XP`, isLocalWin ? '🏒' : '⚡');
+      onPlaySfx('pearl');
+      if (isLocalWin) confetti({ particleCount: 70, spread: 65, origin: { y: 0.7 } });
+      if (twoPSubMode === 'online' && isAuthoritative) {
+        multiplayerClient?.sendMinigameEvent({
+          type: 'mg_finish',
+          gameMode: '2p',
+          matchId: twoPMatchId,
+          payload: { winnerIdx: winIdx },
+        });
+      }
+    };
+
+    const loop = () => {
+      if (ended) return;
+      const st = hockeyStateRef.current;
+      const now = Date.now();
+
+      const oldP1x = st.p1x, oldP1y = st.p1y;
+      const oldP2x = st.p2x, oldP2y = st.p2y;
+
+      // Local P1 movement (WASD + Mouse/Touch bottom zone — or Top zone if Online Guest!)
+      const isOnlineGuest = twoPSubMode === 'online' && twoPHostId !== localProfile.id;
+      const moveSpeed = 5.4;
+
+      if (!isOnlineGuest) {
+        if (st.p1Pointer) {
+          st.p1x += (st.p1Pointer.x - st.p1x) * 0.42;
+          st.p1y += (st.p1Pointer.y - st.p1y) * 0.42;
+        } else {
+          if (keys['a']) st.p1x -= moveSpeed;
+          if (keys['d']) st.p1x += moveSpeed;
+          if (keys['w']) st.p1y -= moveSpeed;
+          if (keys['s']) st.p1y += moveSpeed;
+          if (twoPSubMode !== 'local-2p') {
+            if (keys['arrowleft']) st.p1x -= moveSpeed;
+            if (keys['arrowright']) st.p1x += moveSpeed;
+            if (keys['arrowup']) st.p1y -= moveSpeed;
+            if (keys['arrowdown']) st.p1y += moveSpeed;
+          }
+        }
+        st.p1x = Math.max(PADDLE_R + 4, Math.min(W - PADDLE_R - 4, st.p1x));
+        st.p1y = Math.max(H / 2 + PADDLE_R + 2, Math.min(H - PADDLE_R - 6, st.p1y));
+      } else {
+        // Online Guest controls P2 top half using WASD/Arrows or Touch
+        if (st.p2Pointer) {
+          st.p2x += (st.p2Pointer.x - st.p2x) * 0.42;
+          st.p2y += (st.p2Pointer.y - st.p2y) * 0.42;
+        } else {
+          if (keys['a'] || keys['arrowleft']) st.p2x -= moveSpeed;
+          if (keys['d'] || keys['arrowright']) st.p2x += moveSpeed;
+          if (keys['w'] || keys['arrowup']) st.p2y -= moveSpeed;
+          if (keys['s'] || keys['arrowdown']) st.p2y += moveSpeed;
+        }
+        st.p2x = Math.max(PADDLE_R + 4, Math.min(W - PADDLE_R - 4, st.p2x));
+        st.p2y = Math.max(PADDLE_R + 6, Math.min(H / 2 - PADDLE_R - 2, st.p2y));
+      }
+
+      // Same-Device P2 (Arrow keys + top multi-touch pointer) OR AI Senju
+      if (twoPSubMode === 'local-2p') {
+        if (st.p2Pointer) {
+          st.p2x += (st.p2Pointer.x - st.p2x) * 0.42;
+          st.p2y += (st.p2Pointer.y - st.p2y) * 0.42;
+        } else {
+          if (keys['arrowleft']) st.p2x -= moveSpeed;
+          if (keys['arrowright']) st.p2x += moveSpeed;
+          if (keys['arrowup']) st.p2y -= moveSpeed;
+          if (keys['arrowdown']) st.p2y += moveSpeed;
+        }
+        st.p2x = Math.max(PADDLE_R + 4, Math.min(W - PADDLE_R - 4, st.p2x));
+        st.p2y = Math.max(PADDLE_R + 6, Math.min(H / 2 - PADDLE_R - 2, st.p2y));
+      } else if (twoPSubMode === 'bot') {
+        // Smart AI Senju tracks puck laterally and strikes when puck enters top zone
+        const targetX = Math.max(PADDLE_R + 10, Math.min(W - PADDLE_R - 10, st.px));
+        const targetY = st.py < H / 2 - 10 ? Math.min(H / 2 - PADDLE_R - 8, st.py - 12) : 58;
+        st.p2x += Math.max(-4.3, Math.min(4.3, (targetX - st.p2x) * 0.24));
+        st.p2y += Math.max(-4.0, Math.min(4.0, (targetY - st.p2y) * 0.22));
+      }
+
+      st.p1Vx = st.p1x - oldP1x; st.p1Vy = st.p1y - oldP1y;
+      st.p2Vx = st.p2x - oldP2x; st.p2Vy = st.p2y - oldP2y;
+
+      if (isAuthoritative) {
+        // Puck physics
+        st.px += st.pvx;
+        st.py += st.pvy;
+        st.pvx *= 0.996;
+        st.pvy *= 0.996;
+        if (Math.hypot(st.pvx, st.pvy) < 2.2) {
+          st.pvx *= 1.03;
+          st.pvy *= 1.03;
+        }
+
+        // Left & right walls
+        if (st.px < PUCK_R + 4) { st.px = PUCK_R + 4; st.pvx = Math.abs(st.pvx); }
+        if (st.px > W - PUCK_R - 4) { st.px = W - PUCK_R - 4; st.pvx = -Math.abs(st.pvx); }
+
+        const inGoalSpan = Math.abs(st.px - W / 2) < GOAL_HALF;
+        // Top goal (P1 scores!)
+        if (st.py < PUCK_R + 4) {
+          if (inGoalSpan) {
+            st.s1 += 1;
+            setHockeyScore([st.s1, st.s2]);
+            st.goalFlashUntil = now + 400;
+            onPlaySfx('collect');
+            if (st.s1 >= 5) { finishHockey(0); return; }
+            st.px = W / 2; st.py = H / 2;
+            st.pvx = (Math.random() > 0.5 ? 1 : -1) * 2.3; st.pvy = -2.8;
+          } else {
+            st.py = PUCK_R + 4;
+            st.pvy = Math.abs(st.pvy);
+          }
+        }
+        // Bottom goal (P2 scores!)
+        if (st.py > H - PUCK_R - 4) {
+          if (inGoalSpan) {
+            st.s2 += 1;
+            setHockeyScore([st.s1, st.s2]);
+            st.goalFlashUntil = now + 400;
+            onPlaySfx('collect');
+            if (st.s2 >= 5) { finishHockey(1); return; }
+            st.px = W / 2; st.py = H / 2;
+            st.pvx = (Math.random() > 0.5 ? 1 : -1) * 2.3; st.pvy = 2.8;
+          } else {
+            st.py = H - PUCK_R - 4;
+            st.pvy = -Math.abs(st.pvy);
+          }
+        }
+
+        resolvePaddleCollision(st.p1x, st.p1y, st.p1Vx, st.p1Vy);
+        resolvePaddleCollision(st.p2x, st.p2y, st.p2Vx, st.p2Vy);
+      }
+
+      // Network Sync (~22 Hz)
+      if (twoPSubMode === 'online' && now - st.lastSyncAt > 45) {
+        st.lastSyncAt = now;
+        if (isAuthoritative) {
+          multiplayerClient?.sendMinigameEvent({
+            type: 'mg_progress',
+            gameMode: '2p',
+            matchId: twoPMatchId,
+            payload: {
+              px: Math.round(st.px), py: Math.round(st.py),
+              p1x: Math.round(st.p1x), p1y: Math.round(st.p1y),
+              s1: st.s1, s2: st.s2,
+            },
+          });
+        } else {
+          multiplayerClient?.sendMinigameEvent({
+            type: 'mg_progress',
+            gameMode: '2p',
+            matchId: twoPMatchId,
+            payload: { p2x: Math.round(st.p2x), p2y: Math.round(st.p2y) },
+          });
+        }
+      }
+
+      // Draw Rink
+      ctx.fillStyle = now < st.goalFlashUntil ? '#1E1B4B' : '#0F172A';
+      ctx.fillRect(0, 0, W, H);
+
+      // Center line & circle
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, 46, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Goal Slots
+      ctx.fillStyle = '#EC4899';
+      ctx.fillRect(W / 2 - GOAL_HALF, 0, GOAL_HALF * 2, 7);
+      ctx.fillStyle = '#06B6D4';
+      ctx.fillRect(W / 2 - GOAL_HALF, H - 7, GOAL_HALF * 2, 7);
+
+      // Side Rink Borders
+      ctx.strokeStyle = '#FBBF24';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, W - 4, H - 4);
+
+      // Paddles
+      const drawMallet = (mx: number, my: number, fill: string, rim: string) => {
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = rim;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(mx, my, PADDLE_R, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(mx, my, 7, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawMallet(st.p2x, st.p2y, '#EC4899', '#FBCFE8');
+      drawMallet(st.p1x, st.p1y, '#06B6D4', '#A5F3FC');
+
+      // Neon Puck
+      ctx.fillStyle = '#FDE047';
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(st.px, st.py, PUCK_R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      rafId = requestAnimationFrame(loop);
+    };
+
+    rafId = requestAnimationFrame(loop);
+    return () => {
+      ended = true;
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [isOpen, activeTab, twoPPhase, twoPSubMode, twoPHostId, localProfile.id, multiplayerClient, twoPMatchId, onAwardPoints, onPlaySfx]);
+
+  // =========================================================================
+  // GAME 3: 3-PLAYER BUMPER CROWN ARENA
+  // =========================================================================
+  const spawnArenaRound = useCallback((seats: SeatParticipant[]) => {
+    const cx = 170;
+    const cy = 170;
+    const angles = [-Math.PI / 2, (Math.PI * 5) / 6, Math.PI / 6];
+    arenaActorsRef.current = seats.slice(0, 3).map((s, idx) => ({
+      ...s,
+      x: cx + Math.cos(angles[idx]) * 82,
+      y: cy + Math.sin(angles[idx]) * 82,
+      vx: 0,
+      vy: 0,
+      alive: true,
+      dashCooldown: 0,
+      shieldUntil: 0,
+    }));
+    arenaHazardsRef.current = {
+      radius: 152,
+      roundActive: true,
+      roundEndWaitUntil: 0,
+      orbs: [
+        { x: cx, y: cy - 35, kind: 'boost' },
+        { x: cx, y: cy + 35, kind: 'shield' },
+      ],
+      boulders: [
+        { x: cx - 50, y: cy, vx: 1.5, vy: 1.8 },
+      ],
+      lastSyncAt: 0,
+    };
+  }, []);
+
+  const initArenaMatch = useCallback((seats: SeatParticipant[]) => {
+    const zero: Record<string, number> = {};
+    seats.forEach(s => { zero[s.id] = 0; });
+    setThreePSeats(seats);
+    setThreePScores(zero);
+    setThreePRound(1);
+    setThreePBanner('Bump rivals off edge!');
+    spawnArenaRound(seats);
+  }, [spawnArenaRound]);
+
+  const startThreePMatch = () => {
     const filled = [...threePSeats];
     let botIdx = 0;
     while (filled.length < 3 && botIdx < NPC_BOT_POOL.length) {
       const candidate = NPC_BOT_POOL[botIdx++];
-      if (!filled.some(s => s.name === candidate.name)) {
-        filled.push(candidate);
-      }
+      if (!filled.some(s => s.name === candidate.name)) filled.push(candidate);
     }
-    const shuffled = Array.from({ length: TRIPLE_CROWN_BANK.length }, (_, i) => i)
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 5);
-    const zero: Record<string, number> = {};
-    filled.forEach(s => { zero[s.id] = 0; });
-
     setThreePHostId(localProfile.id);
-    setThreePSeats(filled);
-    setThreePPromptOrder(shuffled);
-    setThreePScores(zero);
-    setThreePRoundIdx(0);
-    setThreePRoundDoneIds([]);
-    setThreePRoundTimeLeft(6);
-    setThreePRoundStatus('Round 1 — GO!');
+    initArenaMatch(filled);
     setThreePPhase('playing');
     onPlaySfx('unlock');
 
@@ -767,7 +972,7 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
       type: 'mg_start',
       gameMode: '3p',
       matchId: threePMatchId,
-      payload: { seats: filled, order: shuffled },
+      payload: { seats: filled },
     });
   };
 
@@ -787,51 +992,421 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
     });
   };
 
-  const handleThreePAnswer = (optIdx: number) => {
-    if (threePPhase !== 'playing' || threePRoundDoneIds.includes(localProfile.id)) return;
-    const prompt = TRIPLE_CROWN_BANK[threePPromptOrder[threePRoundIdx] ?? 0];
-    const isCorrect = optIdx === prompt.correctIdx;
-    const orderBonus = Math.max(1, 3 - threePRoundDoneIds.length);
-    const deltaPts = isCorrect ? orderBonus : 0;
-    const status = isCorrect
-      ? `${localProfile.displayName} nailed +${deltaPts}! ⚡`
-      : `${localProfile.displayName} missed!`;
+  useEffect(() => {
+    if (!isOpen || activeTab !== '3p' || threePPhase !== 'playing') return;
+    const canvas = arenaCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-    setThreePRoundDoneIds(prev => [...prev, localProfile.id]);
-    setThreePScores(prev => ({
-      ...prev,
-      [localProfile.id]: (prev[localProfile.id] || 0) + deltaPts,
-    }));
-    setThreePRoundStatus(status);
-    onPlaySfx(isCorrect ? 'boost' : 'collect');
+    const W = canvas.width;   // 340
+    const H = canvas.height;  // 340
+    const CX = W / 2;
+    const CY = H / 2;
+    const PLAYER_R = 16;
+    let rafId = 0;
+    let stopped = false;
 
-    multiplayerClient?.sendMinigameEvent({
-      type: 'mg_answer',
-      gameMode: '3p',
-      matchId: threePMatchId,
-      payload: { roundIdx: threePRoundIdx, deltaPts, status },
-    });
-  };
+    const isHost = threePHostId === localProfile.id;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
+        e.preventDefault();
+        arenaKeysRef.current[k] = true;
+        if (k === ' ') arenaDashQueuedRef.current = true;
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      arenaKeysRef.current[e.key.toLowerCase()] = false;
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+
+    const loop = () => {
+      if (stopped) return;
+      const now = Date.now();
+      const hz = arenaHazardsRef.current;
+      const actors = arenaActorsRef.current;
+
+      // Shrink arena gently over time
+      if (hz.roundActive && hz.radius > 74) {
+        hz.radius -= 0.048;
+      }
+
+      // 1. Move local player + AI bots (if Host)
+      actors.forEach(a => {
+        if (!a.alive) return;
+
+        if (a.isLocal) {
+          let ax = arenaStickRef.current.dx;
+          let ay = arenaStickRef.current.dy;
+          if (arenaKeysRef.current['a'] || arenaKeysRef.current['arrowleft']) ax -= 1;
+          if (arenaKeysRef.current['d'] || arenaKeysRef.current['arrowright']) ax += 1;
+          if (arenaKeysRef.current['w'] || arenaKeysRef.current['arrowup']) ay -= 1;
+          if (arenaKeysRef.current['s'] || arenaKeysRef.current['arrowdown']) ay += 1;
+          const len = Math.hypot(ax, ay);
+          if (len > 0.05) {
+            a.vx += (ax / len) * 0.44;
+            a.vy += (ay / len) * 0.44;
+          }
+          if (arenaDashQueuedRef.current && now >= a.dashCooldown) {
+            arenaDashQueuedRef.current = false;
+            const dashDirX = len > 0.05 ? ax / len : (CX - a.x) / Math.max(1, Math.hypot(CX - a.x, CY - a.y));
+            const dashDirY = len > 0.05 ? ay / len : (CY - a.y) / Math.max(1, Math.hypot(CX - a.x, CY - a.y));
+            a.vx += dashDirX * 6.8;
+            a.vy += dashDirY * 6.8;
+            a.dashCooldown = now + 1600;
+            onPlaySfx('boost');
+          } else {
+            arenaDashQueuedRef.current = false;
+          }
+          const cdPct = a.dashCooldown <= now ? 100 : Math.min(100, Math.round(100 - ((a.dashCooldown - now) / 1600) * 100));
+          setDashCooldownPct(cdPct);
+        } else if (a.isBot && isHost) {
+          // Smart NPC Bot AI: stay inside safe zone & dash-bump nearest live rival!
+          const distFromCenter = Math.hypot(a.x - CX, a.y - CY);
+          let steerX = 0;
+          let steerY = 0;
+          if (distFromCenter > hz.radius - 28) {
+            steerX = CX - a.x;
+            steerY = CY - a.y;
+          } else {
+            const target = actors
+              .filter(o => o.alive && o.id !== a.id)
+              .sort((u, v) => Math.hypot(u.x - a.x, u.y - a.y) - Math.hypot(v.x - a.x, v.y - a.y))[0];
+            if (target) {
+              steerX = target.x - a.x;
+              steerY = target.y - a.y;
+              if (Math.hypot(steerX, steerY) < 42 && now >= a.dashCooldown && Math.random() < 0.08) {
+                const len = Math.max(1, Math.hypot(steerX, steerY));
+                a.vx += (steerX / len) * 5.8;
+                a.vy += (steerY / len) * 5.8;
+                a.dashCooldown = now + 1900;
+              }
+            }
+          }
+          const sLen = Math.hypot(steerX, steerY);
+          if (sLen > 0.05) {
+            a.vx += (steerX / sLen) * 0.34;
+            a.vy += (steerY / sLen) * 0.34;
+          }
+        }
+
+        // Friction & Position step
+        a.vx *= 0.90;
+        a.vy *= 0.90;
+        a.x += a.vx;
+        a.y += a.vy;
+
+        // Orb Pickups
+        hz.orbs.forEach((o, idx) => {
+          if (Math.hypot(a.x - o.x, a.y - o.y) < PLAYER_R + 10) {
+            if (o.kind === 'shield') a.shieldUntil = now + 4500;
+            else a.dashCooldown = 0;
+            onPlaySfx('collect');
+            const ang = Math.random() * Math.PI * 2;
+            const rad = Math.random() * (hz.radius * 0.55);
+            hz.orbs[idx] = {
+              x: CX + Math.cos(ang) * rad,
+              y: CY + Math.sin(ang) * rad,
+              kind: o.kind,
+            };
+          }
+        });
+
+        // Ring-out check
+        if (Math.hypot(a.x - CX, a.y - CY) > hz.radius) {
+          a.alive = false;
+          onPlaySfx('pearl');
+        }
+      });
+
+      // 2. Player vs Player Elastic Bumper Knockback
+      for (let i = 0; i < actors.length; i++) {
+        for (let j = i + 1; j < actors.length; j++) {
+          const u = actors[i];
+          const v = actors[j];
+          if (!u.alive || !v.alive) continue;
+          const dx = v.x - u.x;
+          const dy = v.y - u.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0 && dist < PLAYER_R * 2) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const overlap = PLAYER_R * 2 - dist;
+            u.x -= nx * (overlap * 0.5);
+            u.y -= ny * (overlap * 0.5);
+            v.x += nx * (overlap * 0.5);
+            v.y += ny * (overlap * 0.5);
+
+            const knockU = now < v.shieldUntil ? 6.2 : 4.2;
+            const knockV = now < u.shieldUntil ? 6.2 : 4.2;
+            u.vx -= nx * knockU;
+            u.vy -= ny * knockU;
+            v.vx += nx * knockV;
+            v.vy += ny * knockV;
+            onPlaySfx('boost');
+          }
+        }
+      }
+
+      // 3. Moving Hazard Dune Boulders
+      if (isHost) {
+        hz.boulders.forEach(b => {
+          b.x += b.vx;
+          b.y += b.vy;
+          if (Math.hypot(b.x - CX, b.y - CY) > hz.radius - 10) {
+            const nx = (CX - b.x) / Math.max(1, Math.hypot(CX - b.x, CY - b.y));
+            const ny = (CY - b.y) / Math.max(1, Math.hypot(CX - b.x, CY - b.y));
+            b.vx = nx * 2.1 + (Math.random() - 0.5);
+            b.vy = ny * 2.1 + (Math.random() - 0.5);
+          }
+          actors.forEach(a => {
+            if (!a.alive) return;
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (d < PLAYER_R + 10) {
+              const nx = (a.x - b.x) / Math.max(1, d);
+              const ny = (a.y - b.y) / Math.max(1, d);
+              a.vx += nx * 5.2;
+              a.vy += ny * 5.2;
+            }
+          });
+        });
+      }
+
+      // Sync local player state over network (~22 Hz)
+      const localActor = actors.find(a => a.isLocal);
+      if (localActor && now - hz.lastSyncAt > 45) {
+        hz.lastSyncAt = now;
+        multiplayerClient?.sendMinigameEvent({
+          type: 'mg_progress',
+          gameMode: '3p',
+          matchId: threePMatchId,
+          payload: {
+            ax: Math.round(localActor.x),
+            ay: Math.round(localActor.y),
+            vx: Number(localActor.vx.toFixed(1)),
+            vy: Number(localActor.vy.toFixed(1)),
+            alive: localActor.alive,
+          },
+        });
+      }
+
+      // 4. Round End Evaluation (on Host)
+      const aliveList = actors.filter(a => a.alive);
+      if (isHost && hz.roundActive && aliveList.length <= 1) {
+        hz.roundActive = false;
+        hz.roundEndWaitUntil = now + 1500;
+        const survivor = aliveList[0];
+        const nextScores = { ...threePScoresRef.current };
+        if (survivor) {
+          nextScores[survivor.id] = (nextScores[survivor.id] || 0) + 1;
+        }
+        setThreePScores(nextScores);
+        const bannerMsg = survivor ? `👑 ${survivor.name} wins Round ${threePRoundRef.current}!` : `💥 Double KO! Draw Round!`;
+        setThreePBanner(bannerMsg);
+      }
+
+      if (isHost && !hz.roundActive && now >= hz.roundEndWaitUntil) {
+        const nextRound = threePRoundRef.current + 1;
+        if (nextRound > 3) {
+          stopped = true;
+          cancelAnimationFrame(rafId);
+          const finalScores = threePScoresRef.current;
+          setThreePPhase('done');
+          const sorted = [...threePSeatsRef.current].sort((a, b) => (finalScores[b.id] || 0) - (finalScores[a.id] || 0));
+          const rank = sorted.findIndex(s => s.id === localProfile.id);
+          const xp = rank === 0 ? 220 : rank === 1 ? 120 : 60;
+          onAwardPoints(xp, rank === 0 ? `3P ARENA CROWN: +${xp} XP` : `3P RANK #${rank + 1}: +${xp} XP`, rank === 0 ? '👑' : '🎡');
+          onPlaySfx('pearl');
+          if (rank === 0) confetti({ particleCount: 80, spread: 75, origin: { y: 0.65 } });
+          multiplayerClient?.sendMinigameEvent({
+            type: 'mg_round',
+            gameMode: '3p',
+            matchId: threePMatchId,
+            payload: { round: 4, scores: finalScores },
+          });
+          return;
+        } else {
+          setThreePRound(nextRound);
+          const nextMsg = `Round ${nextRound} / 3 — FIGHT!`;
+          setThreePBanner(nextMsg);
+          spawnArenaRound(threePSeatsRef.current);
+          multiplayerClient?.sendMinigameEvent({
+            type: 'mg_round',
+            gameMode: '3p',
+            matchId: threePMatchId,
+            payload: { round: nextRound, scores: threePScoresRef.current, banner: nextMsg },
+          });
+        }
+      }
+
+      // 5. Render Circular Bumper Arena
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(0, 0, W, H);
+
+      // Lava/Void Warning Glow Ring
+      ctx.fillStyle = '#1E293B';
+      ctx.strokeStyle = '#EC4899';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(CX, CY, hz.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Concentric floor tiles
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(CX, CY, hz.radius * 0.55, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Orbs
+      hz.orbs.forEach(o => {
+        ctx.fillStyle = o.kind === 'shield' ? '#38BDF8' : '#FBBF24';
+        ctx.beginPath();
+        ctx.arc(o.x, o.y, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#111827';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(o.kind === 'shield' ? '🛡' : '⚡', o.x, o.y);
+      });
+
+      // Rolling Hazard Boulders
+      hz.boulders.forEach(b => {
+        ctx.fillStyle = '#EF4444';
+        ctx.strokeStyle = '#FCA5A5';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Explorers
+      actors.forEach(a => {
+        if (!a.alive) return;
+        if (now < a.shieldUntil) {
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, PLAYER_R + 5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = a.color;
+        ctx.strokeStyle = a.isLocal ? '#FDE047' : '#FFFFFF';
+        ctx.lineWidth = a.isLocal ? 3.5 : 2;
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, PLAYER_R, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(a.name.slice(0, 8), a.x, a.y - PLAYER_R - 6);
+      });
+
+      rafId = requestAnimationFrame(loop);
+    };
+
+    rafId = requestAnimationFrame(loop);
+    return () => {
+      stopped = true;
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [isOpen, activeTab, threePPhase, threePHostId, localProfile.id, multiplayerClient, threePMatchId, spawnArenaRound, onAwardPoints, onPlaySfx]);
 
   if (!isOpen) return null;
 
-  const activeTriplePrompt = TRIPLE_CROWN_BANK[threePPromptOrder[threePRoundIdx] ?? 0];
+  // Pointer helpers for 2P Air Hockey (handles both single mouse & multi-touch split screen!)
+  const updateHockeyPointers = (e: React.PointerEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
+    const canvas = hockeyCanvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const st = hockeyStateRef.current;
+
+    if ('touches' in e) {
+      let p1: { x: number; y: number } | null = null;
+      let p2: { x: number; y: number } | null = null;
+      for (let i = 0; i < e.touches.length; i++) {
+        const t = e.touches[i];
+        const x = (t.clientX - rect.left) * scaleX;
+        const y = (t.clientY - rect.top) * scaleY;
+        if (y >= canvas.height / 2) p1 = { x, y };
+        else p2 = { x, y };
+      }
+      if (twoPSubMode === 'online' && twoPHostId !== localProfile.id) {
+        st.p2Pointer = p2 || p1;
+      } else {
+        st.p1Pointer = p1;
+        if (twoPSubMode === 'local-2p') st.p2Pointer = p2;
+      }
+    } else {
+      const x = (e.clientX - rect.left) * scaleX;
+      const y = (e.clientY - rect.top) * scaleY;
+      if (twoPSubMode === 'online' && twoPHostId !== localProfile.id) {
+        st.p2Pointer = { x, y };
+      } else {
+        st.p1Pointer = { x, y };
+      }
+    }
+  };
+
+  // Pointer stick helper for 3P Bumper Arena
+  const handleArenaPointer = (e: React.PointerEvent<HTMLCanvasElement>, active: boolean) => {
+    if (!active) {
+      arenaStickRef.current = { dx: 0, dy: 0 };
+      return;
+    }
+    const canvas = arenaCanvasRef.current;
+    const localActor = arenaActorsRef.current.find(a => a.isLocal);
+    if (!canvas || !localActor) return;
+    const rect = canvas.getBoundingClientRect();
+    const tx = ((e.clientX - rect.left) / rect.width) * canvas.width;
+    const ty = ((e.clientY - rect.top) / rect.height) * canvas.height;
+    const dx = tx - localActor.x;
+    const dy = ty - localActor.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 6) {
+      arenaStickRef.current = { dx: dx / dist, dy: dy / dist };
+    } else {
+      arenaStickRef.current = { dx: 0, dy: 0 };
+    }
+  };
+
+  const twoPNames: [string, string] =
+    twoPSubMode === 'local-2p'
+      ? [localProfile.displayName, 'Player 2 [Arrows]']
+      : twoPSubMode === 'online' && twoPRemotePlayer
+      ? twoPHostId === localProfile.id
+        ? [localProfile.displayName, twoPRemotePlayer.name]
+        : [twoPRemotePlayer.name, localProfile.displayName]
+      : [localProfile.displayName, 'Senju (AI)'];
+
   const threePSorted = [...threePSeats].sort(
     (a, b) => (threePScores[b.id] || 0) - (threePScores[a.id] || 0)
   );
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#111827]/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
-      <div className="w-full max-w-xl max-h-[92vh] overflow-y-auto bg-[#FDFBF7] dark:bg-[#0F172A] border-[3px] border-[#111827] dark:border-[#CBD5E1] rounded-2xl shadow-[6px_6px_0px_#111827] dark:shadow-[6px_6px_0px_#334155] flex flex-col">
-        {/* Top Carnaval Marquee Header */}
-        <div className="bg-gradient-to-r from-[#EC4899] via-[#F59E0B] to-[#06B6D4] p-3 sm:p-4 border-b-[3px] border-[#111827] dark:border-[#CBD5E1] flex items-center justify-between gap-2">
+    <div className="fixed inset-0 z-50 bg-[#111827]/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+      <div className="w-full max-w-xl max-h-[94vh] overflow-y-auto bg-[#FDFBF7] dark:bg-[#0F172A] border-[3px] border-[#111827] dark:border-[#CBD5E1] rounded-2xl shadow-[6px_6px_0px_#111827] dark:shadow-[6px_6px_0px_#334155] flex flex-col">
+        {/* Top Carnaval Arcade Marquee */}
+        <div className="bg-gradient-to-r from-[#EC4899] via-[#F59E0B] to-[#06B6D4] p-3 border-b-[3px] border-[#111827] dark:border-[#CBD5E1] flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#111827] text-[#FDE047] rounded-full text-[10px] font-mono font-black uppercase tracking-wider">
+            <div className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#111827] text-[#FDE047] rounded-full text-[9px] font-mono font-black uppercase">
               <Sparkles className="w-3 h-3" />
-              <span>Global Village Carnaval</span>
+              <span>60FPS Global Village Arcade</span>
             </div>
-            <h2 className="font-display font-black text-lg sm:text-xl text-white drop-shadow-[2px_2px_0px_#111827] truncate mt-0.5">
-              🎡 PAVILION ARCADE (1P · 2P · 3P)
+            <h2 className="font-display font-black text-base sm:text-xl text-white drop-shadow-[2px_2px_0px_#111827] truncate mt-0.5">
+              🎡 PAVILION GAMES (1P · 2P · 3P)
             </h2>
           </div>
           <button
@@ -844,12 +1419,12 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
           </button>
         </div>
 
-        {/* 1P / 2P / 3P Mode Switcher Tabs */}
-        <div className="grid grid-cols-3 gap-1.5 p-2.5 sm:p-3 bg-white dark:bg-[#162033] border-b-2 border-[#111827] dark:border-[#334155]">
+        {/* Mode Tabs */}
+        <div className="grid grid-cols-3 gap-1.5 p-2 bg-white dark:bg-[#162033] border-b-2 border-[#111827] dark:border-[#334155]">
           {[
-            { id: '1p' as const, label: '1P · SOLO', sub: 'Pop Rush', color: 'bg-[#FBBF24] text-[#111827]' },
-            { id: '2p' as const, label: '2P · DUEL', sub: 'Karak Sprint', color: 'bg-[#06B6D4] text-[#111827]' },
-            { id: '3p' as const, label: '3P · CROWN', sub: 'Triple Blitz', color: 'bg-[#EC4899] text-white' },
+            { id: '1p' as const, label: '1P · CARPET', sub: 'Ring Dash', color: 'bg-[#FBBF24] text-[#111827]' },
+            { id: '2p' as const, label: '2P · HOCKEY', sub: 'Air Striker', color: 'bg-[#06B6D4] text-[#111827]' },
+            { id: '3p' as const, label: '3P · ARENA', sub: 'Bumper Crown', color: 'bg-[#EC4899] text-white' },
           ].map(tab => {
             const active = activeTab === tab.id;
             return (
@@ -857,7 +1432,7 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`py-2 px-1.5 rounded-xl border-2 border-[#111827] dark:border-[#CBD5E1] transition-all flex flex-col items-center justify-center min-h-[48px] ${
+                className={`py-2 px-1 rounded-xl border-2 border-[#111827] dark:border-[#CBD5E1] transition-all flex flex-col items-center justify-center min-h-[48px] ${
                   active
                     ? `${tab.color} shadow-[2.5px_2.5px_0px_#111827] -translate-y-0.5`
                     : 'bg-[#FDFBF7] dark:bg-[#0F172A] text-[#111827] dark:text-[#F8FAFC] opacity-80 hover:opacity-100'
@@ -871,105 +1446,67 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
         </div>
 
         {/* ================================================================ */}
-        {/* TAB 1: 1-PLAYER PAVILION POP RUSH                                */}
-        {/* ================================================================ */}
+        {/* 1-PLAYER: SKY CARPET DASH                                        */}
+        {/* ================================================================= */}
         {activeTab === '1p' && (
-          <div className="p-3 sm:p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#162033] border-2 border-[#111827] dark:border-[#334155] rounded-xl p-2.5 shadow-[2.5px_2.5px_0px_#111827]">
-              <div className="flex items-center gap-3">
-                <div className="text-center">
-                  <div className="text-[9px] font-mono uppercase text-slate-500 dark:text-slate-400">Score</div>
-                  <div className="font-display font-black text-lg text-[#111827] dark:text-white">{soloScore}</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-[9px] font-mono uppercase text-slate-500 dark:text-slate-400">Combo</div>
-                  <div className="font-mono font-black text-sm text-[#FF5722]">x{soloCombo}</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-[9px] font-mono uppercase text-slate-500 dark:text-slate-400">Best</div>
-                  <div className="font-mono font-black text-sm text-[#10B981]">{soloHighScore}</div>
-                </div>
-              </div>
-              <div className="px-3 py-1 bg-[#111827] text-[#FDE047] rounded-full font-mono font-black text-xs">
-                ⏱ {soloTimeLeft}s
-              </div>
+          <div className="p-3 space-y-2.5">
+            <div className="flex items-center justify-between bg-white dark:bg-[#162033] border-2 border-[#111827] dark:border-[#334155] rounded-xl px-3 py-2 text-xs font-mono font-black">
+              <span className="text-[#111827] dark:text-white">SCORE: <strong className="text-[#EC4899]">{soloScore}</strong></span>
+              <span className="text-[#10B981]">BEST: {soloHighScore}</span>
             </div>
 
             {soloPhase === 'ready' && (
-              <div className="text-center py-6 space-y-3 bg-white dark:bg-[#162033] border-2 border-[#111827] dark:border-[#334155] rounded-xl p-4">
-                <p className="font-display font-black text-base sm:text-lg text-[#111827] dark:text-white">
-                  Pop Carnaval Targets (🎯 +10, 🏮 +15, 🪙 +25)
-                </p>
+              <div className="text-center py-6 px-4 bg-white dark:bg-[#162033] border-2 border-[#111827] dark:border-[#334155] rounded-xl space-y-3">
+                <div className="text-4xl">🧞‍♂️✨</div>
+                <h3 className="font-display font-black text-lg text-[#111827] dark:text-white">
+                  SKY CARPET DASH
+                </h3>
                 <p className="text-xs font-mono text-slate-600 dark:text-slate-300">
-                  Avoid Sandstorm Bombs (💣 -15). Chain hits for up to 4x combo bonus!
+                  Hold <kbd className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded">SPACE</kbd> / Touch screen to boost upward. Fly through Cyan Hoops (+25x combo) & Coins (+10x), dodge Red Vortexes & Ground!
                 </p>
                 <button
                   type="button"
-                  onClick={startSoloGame}
+                  onClick={() => { setSoloScore(0); setSoloPhase('playing'); onPlaySfx('unlock'); }}
                   className="px-6 py-3 bg-[#FBBF24] hover:bg-amber-300 text-[#111827] border-2 border-[#111827] rounded-xl shadow-[3px_3px_0px_#111827] font-display font-black text-sm uppercase inline-flex items-center gap-2 min-h-[48px]"
                 >
                   <Play className="w-4 h-4 fill-current" />
-                  <span>Start 1P Midway</span>
+                  <span>Fly Carpet!</span>
                 </button>
               </div>
             )}
 
             {soloPhase === 'playing' && (
-              <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
-                {soloSlots.map(slot => {
-                  const icon =
-                    slot.kind === 'pearl'
-                      ? '🪙'
-                      : slot.kind === 'lantern'
-                      ? '🏮'
-                      : slot.kind === 'target'
-                      ? '🎯'
-                      : slot.kind === 'bomb'
-                      ? '💣'
-                      : '';
-                  const bg =
-                    slot.kind === 'pearl'
-                      ? 'bg-[#FEF08A] border-[#CA8A04]'
-                      : slot.kind === 'lantern'
-                      ? 'bg-[#FED7AA] border-[#EA580C]'
-                      : slot.kind === 'target'
-                      ? 'bg-[#BAE6FD] border-[#0284C7]'
-                      : slot.kind === 'bomb'
-                      ? 'bg-[#FECACA] border-[#DC2626]'
-                      : 'bg-slate-100 dark:bg-[#1E293B] border-[#111827]/30 dark:border-[#334155]';
-                  return (
-                    <button
-                      key={slot.id}
-                      type="button"
-                      onClick={() => handleSoloTap(slot.id)}
-                      className={`h-20 sm:h-24 rounded-xl border-2 border-[#111827] dark:border-[#CBD5E1] ${bg} shadow-[3px_3px_0px_#111827] active:translate-y-0.5 flex flex-col items-center justify-center transition-transform select-none`}
-                    >
-                      <span className="text-3xl sm:text-4xl leading-none">{icon || '🎪'}</span>
-                      <span className="font-mono font-black text-[9px] mt-1 text-[#111827] dark:text-slate-200">
-                        {slot.kind === 'bomb' ? '-15' : slot.kind ? 'TAP!' : '...'}
-                      </span>
-                    </button>
-                  );
-                })}
+              <div className="flex flex-col items-center gap-2">
+                <canvas
+                  ref={soloCanvasRef}
+                  width={480}
+                  height={250}
+                  onPointerDown={() => { soloThrustRef.current = true; }}
+                  onPointerUp={() => { soloThrustRef.current = false; }}
+                  onPointerLeave={() => { soloThrustRef.current = false; }}
+                  onTouchStart={(e) => { e.preventDefault(); soloThrustRef.current = true; }}
+                  onTouchEnd={() => { soloThrustRef.current = false; }}
+                  className="w-full rounded-xl border-[2.5px] border-[#111827] shadow-[3px_3px_0px_#111827] touch-none select-none cursor-pointer"
+                />
+                <div className="text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400">
+                  HOLD TOUCH / CLICK CANVAS / SPACE TO FLY UP!
+                </div>
               </div>
             )}
 
             {soloPhase === 'done' && (
-              <div className="text-center py-5 space-y-3 bg-[#FEF3C7] dark:bg-[#1E293B] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl p-4 shadow-[3px_3px_0px_#111827]">
-                <Trophy className="w-10 h-10 mx-auto text-[#D97706]" />
+              <div className="text-center py-5 bg-[#FEF3C7] dark:bg-[#1E293B] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl p-4 space-y-2.5 shadow-[3px_3px_0px_#111827]">
+                <Trophy className="w-9 h-9 mx-auto text-[#D97706]" />
                 <div className="font-display font-black text-xl text-[#111827] dark:text-white">
-                  FINAL SCORE: {soloScore} PTS!
-                </div>
-                <div className="text-xs font-mono font-bold text-[#059669] dark:text-[#34D399]">
-                  +{Math.min(200, Math.max(25, Math.round(soloScore / 2)))} XP added to your World Score!
+                  CRASHED! FINAL SCORE: {soloScore}
                 </div>
                 <button
                   type="button"
-                  onClick={startSoloGame}
+                  onClick={() => { setSoloScore(0); setSoloPhase('playing'); onPlaySfx('unlock'); }}
                   className="px-5 py-2.5 bg-[#10B981] text-white border-2 border-[#111827] rounded-xl shadow-[3px_3px_0px_#111827] font-display font-black text-xs uppercase inline-flex items-center gap-1.5 min-h-[48px]"
                 >
                   <RotateCcw className="w-4 h-4" />
-                  <span>Play Again</span>
+                  <span>Fly Again</span>
                 </button>
               </div>
             )}
@@ -977,39 +1514,39 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
         )}
 
         {/* ================================================================ */}
-        {/* TAB 2: 2-PLAYER NEON KARAK SPRINT DUEL                           */}
-        {/* ================================================================ */}
+        {/* 2-PLAYER: NEON AIR HOCKEY — DUBAI STRIKER                        */}
+        {/* ================================================================= */}
         {activeTab === '2p' && (
-          <div className="p-3 sm:p-4 space-y-3">
+          <div className="p-3 space-y-2.5">
             {twoPPhase === 'lobby' && (
               <div className="space-y-3 bg-white dark:bg-[#162033] border-2 border-[#111827] dark:border-[#334155] rounded-xl p-3.5 shadow-[2.5px_2.5px_0px_#111827]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-display font-black text-sm sm:text-base text-[#111827] dark:text-white">
-                    Choose 2-Player Mode
+                    🏒 Neon Air Hockey (First to 5!)
                   </span>
                   <span className="px-2 py-0.5 bg-[#E0F2FE] text-[#0369A1] border border-[#0284C7] rounded-full text-[10px] font-mono font-bold">
-                    {livePlayers.length} Live Nearby
+                    {livePlayers.length} Live Online
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <button
                     type="button"
-                    onClick={() => hostOrStartTwoP('bot')}
+                    onClick={() => startHockeyMatch('bot')}
                     className="p-2.5 bg-[#FBBF24] hover:bg-amber-300 text-[#111827] border-2 border-[#111827] rounded-xl shadow-[2.5px_2.5px_0px_#111827] flex flex-col items-center gap-1 min-h-[48px]"
                   >
                     <Bot className="w-5 h-5" />
                     <span className="font-display font-black text-xs">VS AI SENJU</span>
-                    <span className="font-mono text-[9px]">Instant 2P Duel</span>
+                    <span className="font-mono text-[9px]">Mouse / Touch / WASD</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => hostOrStartTwoP('local-2p')}
+                    onClick={() => startHockeyMatch('local-2p')}
                     className="p-2.5 bg-[#38BDF8] hover:bg-sky-300 text-[#111827] border-2 border-[#111827] rounded-xl shadow-[2.5px_2.5px_0px_#111827] flex flex-col items-center gap-1 min-h-[48px]"
                   >
                     <Keyboard className="w-5 h-5" />
-                    <span className="font-display font-black text-xs">2P SAME SCREEN</span>
-                    <span className="font-mono text-[9px]">[A] vs [L] / Split</span>
+                    <span className="font-display font-black text-xs">2P SPLIT TOUCH/KB</span>
+                    <span className="font-mono text-[9px]">WASD vs Arrows / Dual Touch</span>
                   </button>
                   <button
                     type="button"
@@ -1018,7 +1555,7 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
                   >
                     <Users className="w-5 h-5" />
                     <span className="font-display font-black text-xs">ONLINE INVITE</span>
-                    <span className="font-mono text-[9px]">Table #{twoPMatchId}</span>
+                    <span className="font-mono text-[9px]">Room #{twoPMatchId}</span>
                   </button>
                 </div>
 
@@ -1026,16 +1563,16 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
                   <div className="bg-[#FDFBF7] dark:bg-[#0F172A] border-2 border-dashed border-[#111827] dark:border-[#475569] rounded-xl p-2.5 flex items-center justify-between gap-2">
                     <div className="text-xs font-mono text-[#111827] dark:text-slate-200">
                       {twoPRemotePlayer
-                        ? `✅ ${twoPRemotePlayer.name} joined your 2P table!`
-                        : `📡 Invite sent to room! Waiting for Player 2…`}
+                        ? `✅ ${twoPRemotePlayer.name} connected! Ready to drop puck!`
+                        : `📡 Invite broadcasted! Waiting for Player 2…`}
                     </div>
                     {twoPRemotePlayer && twoPHostId === localProfile.id && (
                       <button
                         type="button"
-                        onClick={() => hostOrStartTwoP('online')}
+                        onClick={() => startHockeyMatch('online')}
                         className="px-3 py-1.5 bg-[#10B981] text-white border-2 border-[#111827] rounded-lg font-display font-black text-xs min-h-[40px]"
                       >
-                        START MATCH!
+                        DROP PUCK!
                       </button>
                     )}
                   </div>
@@ -1044,80 +1581,37 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
             )}
 
             {twoPPhase !== 'lobby' && (
-              <div className="space-y-3">
-                {/* Traffic Light Signal Banner */}
-                <div
-                  className={`border-2 border-[#111827] rounded-xl p-3 text-center shadow-[3px_3px_0px_#111827] transition-colors ${
-                    twoPSignal === 'red'
-                      ? 'bg-[#EF4444] text-white'
-                      : twoPSignal === 'gold'
-                      ? 'bg-[#FBBF24] text-[#111827]'
-                      : 'bg-[#10B981] text-white'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-[10px] font-mono font-black uppercase">
-                    <span>{twoPSubMode === 'online' ? '🌐 Online 2P' : twoPSubMode === 'local-2p' ? '⌨️ Shared 2P' : '🤖 Vs Rival'}</span>
-                    <span>⏱ {twoPTimeLeft}s</span>
-                  </div>
-                  <div className="font-display font-black text-lg sm:text-xl mt-0.5">
-                    {twoPSignal === 'red'
-                      ? '🛑 RED LIGHT — DO NOT TAP! (-8%)'
-                      : twoPSignal === 'gold'
-                      ? '⚡ GOLDEN KARAK FEVER — MASH x2!'
-                      : '🟢 GREEN LIGHT — TAP TO SPRINT!'}
-                  </div>
+              <div className="flex flex-col items-center gap-2">
+                <div className="w-full max-w-[340px] flex items-center justify-between gap-2 px-3 py-1.5 bg-white dark:bg-[#162033] border-2 border-[#111827] rounded-xl text-xs font-mono font-black">
+                  <span className="text-[#0284C7] truncate">🔵 {twoPNames[0]}: {hockeyScore[0]}</span>
+                  <span className="text-[10px] text-slate-400 flex-shrink-0">FT5</span>
+                  <span className="text-[#EC4899] truncate text-right">🔴 {twoPNames[1]}: {hockeyScore[1]}</span>
                 </div>
 
-                {/* Live Race Bars */}
-                {[0, 1].map(idx => (
-                  <div key={idx} className="bg-white dark:bg-[#162033] border-2 border-[#111827] dark:border-[#334155] rounded-xl p-2.5">
-                    <div className="flex justify-between text-xs font-mono font-black text-[#111827] dark:text-white mb-1">
-                      <span>{idx === 0 ? '🔵' : '🟠'} {twoPNames[idx]}</span>
-                      <span>{twoPProgress[idx]}%</span>
-                    </div>
-                    <div className="w-full h-4 bg-slate-200 dark:bg-slate-800 border-2 border-[#111827] rounded-full overflow-hidden">
-                      <div
-                        className={`h-full transition-all duration-100 ${idx === 0 ? 'bg-[#1B3FFF]' : 'bg-[#FF5722]'}`}
-                        style={{ width: `${twoPProgress[idx]}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-
-                {twoPPhase === 'playing' && (
-                  <div className={`grid ${twoPSubMode === 'local-2p' ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
-                    <button
-                      type="button"
-                      onClick={() => tapTwoP(0)}
-                      className="py-4 bg-[#1B3FFF] hover:bg-blue-600 active:scale-95 text-white border-2 border-[#111827] rounded-xl shadow-[3px_3px_0px_#111827] font-display font-black text-base uppercase min-h-[56px] select-none"
-                    >
-                      <Zap className="w-5 h-5 inline mr-1" />
-                      {twoPSubMode === 'local-2p' ? 'P1 TAP [A]' : 'TAP / SPACE TO DASH!'}
-                    </button>
-                    {twoPSubMode === 'local-2p' && (
-                      <button
-                        type="button"
-                        onClick={() => tapTwoP(1)}
-                        className="py-4 bg-[#FF5722] hover:bg-orange-600 active:scale-95 text-white border-2 border-[#111827] rounded-xl shadow-[3px_3px_0px_#111827] font-display font-black text-base uppercase min-h-[56px] select-none"
-                      >
-                        <Zap className="w-5 h-5 inline mr-1" />
-                        P2 TAP [L]
-                      </button>
-                    )}
-                  </div>
-                )}
+                <canvas
+                  ref={hockeyCanvasRef}
+                  width={340}
+                  height={420}
+                  onPointerDown={updateHockeyPointers}
+                  onPointerMove={(e) => { if (e.buttons > 0 || e.pointerType === 'mouse') updateHockeyPointers(e); }}
+                  onPointerUp={() => { hockeyStateRef.current.p1Pointer = null; }}
+                  onTouchStart={(e) => { e.preventDefault(); updateHockeyPointers(e); }}
+                  onTouchMove={(e) => { e.preventDefault(); updateHockeyPointers(e); }}
+                  onTouchEnd={(e) => { updateHockeyPointers(e); }}
+                  className="w-full max-w-[340px] rounded-xl border-[2.5px] border-[#111827] shadow-[4px_4px_0px_#111827] touch-none select-none cursor-crosshair"
+                />
 
                 {twoPPhase === 'done' && (
-                  <div className="bg-[#FEF3C7] dark:bg-[#1E293B] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl p-4 text-center space-y-2 shadow-[3px_3px_0px_#111827]">
-                    <div className="font-display font-black text-lg text-[#111827] dark:text-white">
-                      🏆 {twoPWinnerIdx === 0 ? `${twoPNames[0]} WINS THE DUEL!` : `${twoPNames[1]} TAKES THE WIN!`}
+                  <div className="w-full max-w-[340px] bg-[#FEF3C7] dark:bg-[#1E293B] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl p-3 text-center space-y-2 shadow-[3px_3px_0px_#111827]">
+                    <div className="font-display font-black text-base text-[#111827] dark:text-white">
+                      🏆 {hockeyWinner === 0 ? twoPNames[0] : twoPNames[1]} WINS 5–{hockeyWinner === 0 ? hockeyScore[1] : hockeyScore[0]}!
                     </div>
                     <button
                       type="button"
                       onClick={() => setTwoPPhase('lobby')}
-                      className="px-5 py-2.5 bg-[#10B981] text-white border-2 border-[#111827] rounded-xl shadow-[2.5px_2.5px_0px_#111827] font-display font-black text-xs uppercase min-h-[48px]"
+                      className="px-4 py-2 bg-[#10B981] text-white border-2 border-[#111827] rounded-xl font-display font-black text-xs uppercase min-h-[44px]"
                     >
-                      Back to 2P Modes
+                      Play Again / Mode Select
                     </button>
                   </div>
                 )}
@@ -1127,19 +1621,19 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
         )}
 
         {/* ================================================================ */}
-        {/* TAB 3: 3-PLAYER GLOBAL VILLAGE TRIPLE CROWN                      */}
+        {/* 3-PLAYER: BUMPER CROWN ARENA (Last Explorer Standing)            */}
         {/* ================================================================ */}
         {activeTab === '3p' && (
-          <div className="p-3 sm:p-4 space-y-3">
+          <div className="p-3 space-y-2.5">
             {threePPhase === 'lobby' && (
               <div className="space-y-3 bg-white dark:bg-[#162033] border-2 border-[#111827] dark:border-[#334155] rounded-xl p-3.5 shadow-[2.5px_2.5px_0px_#111827]">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h3 className="font-display font-black text-sm sm:text-base text-[#111827] dark:text-white">
-                      👑 3-Player Triple Crown Lobby
+                      👑 3-Player Bumper Crown Arena
                     </h3>
                     <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                      Up to 3 live friends or fill empty seats with POYALO NPCs!
+                      Knock rivals off the shrinking rooftop (Best of 3 Rounds)!
                     </p>
                   </div>
                   <button
@@ -1151,7 +1645,6 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
                   </button>
                 </div>
 
-                {/* 3 Seat Slots */}
                 <div className="grid grid-cols-3 gap-2">
                   {[0, 1, 2].map(idx => {
                     const seat = threePSeats[idx];
@@ -1160,7 +1653,7 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
                         key={idx}
                         className="p-2 bg-[#FDFBF7] dark:bg-[#0F172A] border-2 border-[#111827] dark:border-[#475569] rounded-xl text-center"
                       >
-                        <div className="text-[9px] font-mono font-black text-slate-500">SEAT {idx + 1}</div>
+                        <div className="text-[9px] font-mono font-black text-slate-500">PLAYER {idx + 1}</div>
                         {seat ? (
                           <>
                             <div
@@ -1181,81 +1674,71 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
 
                 <button
                   type="button"
-                  onClick={startThreePWithFill}
+                  onClick={startThreePMatch}
                   className="w-full py-3 bg-[#FBBF24] hover:bg-amber-300 text-[#111827] border-2 border-[#111827] rounded-xl shadow-[3px_3px_0px_#111827] font-display font-black text-sm uppercase flex items-center justify-center gap-2 min-h-[48px]"
                 >
                   <Crown className="w-4 h-4" />
                   <span>
                     {threePSeats.length === 3
-                      ? 'Start 3-Player Online Match!'
-                      : `Fill Open Seats with NPCs & Start (3P)`}
+                      ? 'Launch 3P Online Arena!'
+                      : 'Fill Seats with Smart AI & Fight (3P)'}
                   </span>
                 </button>
               </div>
             )}
 
             {threePPhase !== 'lobby' && (
-              <div className="space-y-3">
-                {/* 3-Player Live Scoreboard */}
-                <div className="grid grid-cols-3 gap-2">
+              <div className="flex flex-col items-center gap-2">
+                <div className="w-full grid grid-cols-3 gap-1.5">
                   {threePSorted.map((seat, rank) => (
                     <div
                       key={seat.id}
-                      className={`p-2 rounded-xl border-2 border-[#111827] text-center shadow-[2px_2px_0px_#111827] ${
-                        rank === 0
-                          ? 'bg-[#FEF08A] text-[#111827]'
-                          : 'bg-white dark:bg-[#162033] text-[#111827] dark:text-white'
+                      className={`p-1.5 rounded-xl border-2 border-[#111827] text-center ${
+                        rank === 0 ? 'bg-[#FEF08A] text-[#111827]' : 'bg-white dark:bg-[#162033] text-[#111827] dark:text-white'
                       }`}
                     >
-                      <div className="text-[9px] font-mono font-black">
-                        {rank === 0 ? '👑 #1' : `#${rank + 1}`} {seat.isBot ? '(NPC)' : ''}
-                      </div>
-                      <div className="font-display font-black text-xs truncate">{seat.name}</div>
-                      <div className="font-mono font-black text-base text-[#EC4899]">{threePScores[seat.id] || 0} PTS</div>
+                      <div className="text-[9px] font-mono font-black truncate">{seat.name}</div>
+                      <div className="font-display font-black text-sm text-[#EC4899]">{threePScores[seat.id] || 0} 🏆</div>
                     </div>
                   ))}
                 </div>
 
-                {threePPhase === 'playing' && activeTriplePrompt && (
-                  <div className="bg-white dark:bg-[#162033] border-2 border-[#111827] dark:border-[#334155] rounded-xl p-3 space-y-2.5 shadow-[3px_3px_0px_#111827]">
-                    <div className="flex items-center justify-between text-[10px] font-mono font-black">
-                      <span className="px-2 py-0.5 bg-[#EC4899] text-white rounded-full">
-                        ROUND {threePRoundIdx + 1} / 5
-                      </span>
-                      <span className="text-[#FF5722]">⏱ {threePRoundTimeLeft}s · {threePRoundStatus}</span>
-                    </div>
-                    <h4 className="font-display font-black text-base sm:text-lg text-[#111827] dark:text-white text-center">
-                      {activeTriplePrompt.question}
-                    </h4>
-                    <div className="grid grid-cols-2 gap-2">
-                      {activeTriplePrompt.options.map((opt, idx) => {
-                        const alreadyAnswered = threePRoundDoneIds.includes(localProfile.id);
-                        return (
-                          <button
-                            key={idx}
-                            type="button"
-                            disabled={alreadyAnswered}
-                            onClick={() => handleThreePAnswer(idx)}
-                            className={`p-3 rounded-xl border-2 border-[#111827] shadow-[2.5px_2.5px_0px_#111827] flex items-center gap-2 font-display font-black text-xs sm:text-sm min-h-[52px] transition-all ${
-                              alreadyAnswered
-                                ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
-                                : 'bg-[#FDFBF7] dark:bg-[#0F172A] hover:bg-[#FBBF24] hover:text-[#111827] text-[#111827] dark:text-white active:translate-y-0.5'
-                            }`}
-                          >
-                            <span className="text-xl flex-shrink-0">{opt.emoji}</span>
-                            <span className="text-left leading-tight break-words">{opt.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                <div className="w-full flex items-center justify-between gap-2 px-3 py-1 bg-[#111827] text-[#FDE047] rounded-full text-[11px] font-mono font-black">
+                  <span className="whitespace-nowrap">RND {Math.min(3, threePRound)}/3</span>
+                  <span className="truncate text-white">{threePBanner}</span>
+                </div>
+
+                <canvas
+                  ref={arenaCanvasRef}
+                  width={340}
+                  height={340}
+                  onPointerDown={(e) => handleArenaPointer(e, true)}
+                  onPointerMove={(e) => { if (e.buttons > 0 || e.pointerType === 'touch') handleArenaPointer(e, true); }}
+                  onPointerUp={(e) => handleArenaPointer(e, false)}
+                  onPointerLeave={(e) => handleArenaPointer(e, false)}
+                  className="w-full max-w-[340px] rounded-2xl border-[2.5px] border-[#111827] shadow-[4px_4px_0px_#111827] touch-none select-none cursor-crosshair"
+                />
+
+                {threePPhase === 'playing' && (
+                  <div className="w-full max-w-[340px] flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300">
+                      WASD / Drag to steer
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => { arenaDashQueuedRef.current = true; }}
+                      className="px-4 py-2 bg-[#EC4899] active:scale-95 text-white border-2 border-[#111827] rounded-xl shadow-[2.5px_2.5px_0px_#111827] font-display font-black text-xs uppercase min-h-[44px] flex items-center gap-1.5"
+                    >
+                      <Zap className="w-4 h-4" />
+                      <span>BUMP DASH [SPACE] ({dashCooldownPct}%)</span>
+                    </button>
                   </div>
                 )}
 
                 {threePPhase === 'done' && (
-                  <div className="bg-[#FEF3C7] dark:bg-[#1E293B] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl p-4 text-center space-y-2 shadow-[3px_3px_0px_#111827]">
-                    <Crown className="w-10 h-10 mx-auto text-[#D97706]" />
-                    <div className="font-display font-black text-lg text-[#111827] dark:text-white">
-                      🏆 CHAMPION: {threePSorted[0]?.name} ({threePScores[threePSorted[0]?.id || ''] || 0} PTS)!
+                  <div className="w-full max-w-[340px] bg-[#FEF3C7] dark:bg-[#1E293B] border-2 border-[#111827] dark:border-[#CBD5E1] rounded-xl p-3 text-center space-y-2 shadow-[3px_3px_0px_#111827]">
+                    <div className="font-display font-black text-base text-[#111827] dark:text-white">
+                      👑 {threePSorted[0]?.name} WINS THE 3P ARENA!
                     </div>
                     <button
                       type="button"
@@ -1271,9 +1754,9 @@ export const GlobalVillageArcadeModal: React.FC<GlobalVillageArcadeModalProps> =
                         ]);
                         setThreePPhase('lobby');
                       }}
-                      className="px-5 py-2.5 bg-[#EC4899] text-white border-2 border-[#111827] rounded-xl shadow-[2.5px_2.5px_0px_#111827] font-display font-black text-xs uppercase min-h-[48px]"
+                      className="px-4 py-2 bg-[#EC4899] text-white border-2 border-[#111827] rounded-xl font-display font-black text-xs uppercase min-h-[44px]"
                     >
-                      Play Another 3P Tournament
+                      Back to 3P Lobby
                     </button>
                   </div>
                 )}

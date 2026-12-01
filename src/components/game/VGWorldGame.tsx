@@ -1950,9 +1950,9 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
       return bg;
     };
     gvGroup.add(
-      createGvBooth(4.5, 90.2, '#FBBF24', '1P · SOLO', 'POP RUSH [G]'),
-      createGvBooth(11.0, 90.2, '#06B6D4', '2P · DUEL', 'KARAK RACE [G]'),
-      createGvBooth(17.5, 90.2, '#EC4899', '3P · CROWN', 'TRIPLE BLITZ [G]')
+      createGvBooth(4.5, 90.2, '#FBBF24', '1P · CARPET', 'SKY DASH [G]'),
+      createGvBooth(11.0, 90.2, '#06B6D4', '2P · HOCKEY', 'AIR STRIKER [G]'),
+      createGvBooth(17.5, 90.2, '#EC4899', '3P · ARENA', 'BUMPER CROWN [G]')
     );
 
     scene.add(gvGroup);
@@ -3241,7 +3241,7 @@ export const VGWorldGame: React.FC<VGWorldGameProps> = ({
                         : 'bg-[#EC4899] text-white'
                     } ${activePad ? 'ring-2 ring-white scale-105' : ''}`}
                   >
-                    {mode.toUpperCase()} {mode === '1p' ? '🎯' : mode === '2p' ? '⚡' : '👑'}
+                    {mode === '1p' ? '1P Carpet 🧞' : mode === '2p' ? '2P Hockey 🏒' : '3P Arena 👑'}
                   </button>
                 );
               })}
